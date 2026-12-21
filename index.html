@@ -201,6 +201,9 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .cf.tot2{font-size:20px;border-bottom:0}.cf.tot2 b{font-size:28px}
 .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .qgrid button{min-height:64px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:750}
+.btn.big2{width:100%;min-height:72px;margin-bottom:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.btn.big2 small{font-weight:500;font-size:13px;opacity:.8}
+.inp.sel{appearance:auto;font-size:17px;min-height:52px}
 .qgrid.sm button{min-height:52px;font-size:22px}
 .qgrid button.on{background:var(--sea);color:#fff}
 .qgrid button:active{background:#dfe9e5}
@@ -280,7 +283,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.8.1';
+const APP_V='2.9.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -849,22 +852,49 @@ function renderMenuEd(){
  <div id="me-list">${groups||'<div class="empty">Menu tidak ditemukan.</div>'}</div>
  <div class="meadd"><button class="btn pri" id="me-add" style="width:100%">+ Tambah menu</button></div>`;
 }
+function addMenuStart(){
+ openM(mhead('Tambah menu')+`<p class="hint">Mau tambah apa?</p>
+ <button class="btn sea big2" id="am1">Masakan baru untuk menu yang sudah ada<small>mis. Kepiting → Saus Padang</small></button>
+ <button class="btn ghost big2" id="am2">Menu baru<small>mis. Kerang Dara, Es Teh</small></button>`);
+ md.onclick=e=>{if(e.target.closest('#am1'))addStyleTo();else if(e.target.closest('#am2'))editItem(null)};
+}
+function addStyleTo(){
+ const list=menu.filter(m=>m.jenis!=='nasi'&&m.jenis!=='bebas');
+ const withM=list.filter(m=>m.masak.length),rest=list.filter(m=>!m.masak.length);
+ const opt=m=>`<option value="${m.id}">${esc(m.nama)} (${esc(m.kat)})</option>`;
+ openM(mhead('Masakan baru')+`<form id="asf">
+ <label class="f"><span>Untuk menu</span><select class="inp sel" id="as-m"><optgroup label="Sudah ada pilihan masakan">${withM.map(opt).join('')}</optgroup><optgroup label="Menu lain">${rest.map(opt).join('')}</optgroup></select></label>
+ <div id="as-cur" class="hint"></div>
+ <label class="f"><span>Nama masakan baru</span><input class="inp" id="as-n" placeholder="mis. Saus Padang" autocomplete="off"></label>
+ <div id="as-hw"></div>
+ <button type="submit" class="btn pri" style="width:100%">Simpan</button></form>`);
+ const sel=$('#as-m');
+ const upd=()=>{const m=menu.find(x=>x.id===sel.value);if(!m)return;const pr=isPriced(m);
+  $('#as-cur').innerHTML=m.masak.length?'Sekarang: '+m.masak.map(x=>esc(vName(x))+(vp(x)?' Rp '+fmt(vp(x).h):'')).join(', '):'Belum ada pilihan masakan.';
+  $('#as-hw').innerHTML=pr?`<label class="f"><span>Harga</span><div class="money"><span>Rp</span><input id="as-h" inputmode="numeric" placeholder="0"></div></label>`:''};
+ sel.onchange=upd;upd();
+ $('#asf').onsubmit=e=>{e.preventDefault();const m=menu.find(x=>x.id===sel.value),n=$('#as-n').value.trim();if(!m)return;if(!n){toast('Isi nama masakan');return}
+  let v=n;if(isPriced(m)){const h=num($('#as-h').value);if(!h){toast('Isi harganya');return}v=n+'='+h}
+  if(m.masak.some(x=>vName(x).toLowerCase()===n.toLowerCase())){toast(n+' sudah ada');return}
+  m.masak.push(v);sv.menu();closeM();renderSet();renderCats();renderGrid();toast(m.nama+' '+n+' ditambahkan')};
+}
 function editItem(id){
  const old=menu.find(m=>m.id===id);
  const m=old?JSON.parse(JSON.stringify(old)):{id:'u'+uid(),nama:'',kat:meCat||'Seafood',harga:0,satuan:'porsi',masak:[],aktif:true};
- const nasi=m.jenis==='nasi';
+ const nasi=m.jenis==='nasi';let newKat=false;
  const draw=()=>{
-  const keep={nama:$('#e-nama')?.value,harga:$('#e-harga')?.value,kat:$('#e-kat')?.value};
+  const ks=$('#e-kats')?.value;const keep={nama:$('#e-nama')?.value,harga:$('#e-harga')?.value,kat:ks===undefined?undefined:(ks==='__new'?($('#e-kat')?.value||''):ks)};
   if(keep.nama!==undefined){m.nama=keep.nama;if(keep.harga!==undefined)m.harga=num(keep.harga);m.kat=keep.kat}
   openM(mhead(old?'Ubah menu':'Tambah menu')+`
   <label class="f"><span>Nama menu</span><input class="inp" id="e-nama" value="${esc(m.nama)}" placeholder="mis. Kepiting"></label>
   ${m.jenis==='bebas'?'':`<label class="f"><span>${nasi?'Harga termos 12 nasi (tampil di menu)':'Harga'}${m.satuan==='kg'?' per kg':''}</span><div class="money"><span>Rp</span><input id="e-harga" inputmode="numeric" value="${m.harga?fmt(m.harga):''}" placeholder="0"></div></label>`}
   ${nasi?`<div class="row"><label class="f"><span>Termos, per nasi</span><div class="money"><span>Rp</span><input id="e-porsi" inputmode="numeric" value="${fmt(m.porsi||5000)}"></div></label><label class="f"><span>Per piring</span><div class="money"><span>Rp</span><input id="e-piring" inputmode="numeric" value="${fmt(m.piring||6000)}"></div></label></div>`:`
   <div class="f"><span class="lb">Dijual</span><div class="seg seg3"><button data-sat="porsi" class="${m.satuan!=='kg'&&m.jenis!=='bebas'?'on':''}">Per porsi</button><button data-sat="kg" class="${m.satuan==='kg'?'on':''}">Per kg</button><button data-sat="bebas" class="${m.jenis==='bebas'?'on':''}">Harga diketik</button></div></div>`}
-  <label class="f"><span>Kategori</span><input class="inp" id="e-kat" list="e-katl" value="${esc(m.kat)}"><datalist id="e-katl">${allCats().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+  ${(()=>{const cs=allCats(),known=cs.includes(m.kat)&&!newKat;return `<label class="f"><span>Kategori</span><select class="inp sel" id="e-kats">${cs.map(c=>`<option value="${esc(c)}"${known&&c===m.kat?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new"${known?'':' selected'}>+ Kategori baru (ketik)…</option></select></label>
+  ${known?'':`<label class="f"><span>Nama kategori baru</span><input class="inp" id="e-kat" value="${esc(cs.includes(m.kat)?'':m.kat)}" placeholder="mis. Dessert"></label>`}`})()}
   ${nasi||m.jenis==='bebas'?'':`<div class="f"><span class="lb">Pilihan masakan <small class="muted">(kosongkan kalau tidak ada)</small></span>
    <div class="styles" style="margin-bottom:8px">${m.masak.map((x,i)=>`<span class="chip on mc">${esc(vName(x))}${vp(x)?' · Rp '+fmt(vp(x).h):''}<button data-rm="${i}" aria-label="Hapus">×</button></span>`).join('')||'<span class="muted">Belum ada</span>'}</div>
-   <div class="row" style="margin-bottom:6px"><input class="inp" id="e-mk" placeholder="mis. Saus Padang / Botol" style="flex:2"><input class="inp" id="e-mkh" inputmode="numeric" placeholder="Harga (kalau beda)" style="flex:1.4"></div>
+   <div class="row" style="margin-bottom:6px"><input class="inp" id="e-mk" placeholder="mis. Saus Padang" style="flex:2"><input class="inp" id="e-mkh" inputmode="numeric" placeholder="Harga (opsional)" style="flex:1.4"></div>
    <button class="btn ghost" id="e-mka" style="width:100%;margin-bottom:6px">+ Tambah pilihan</button>
    <label class="tog"><input type="checkbox" id="e-one"${m.jenis==='satu'?' checked':''}><span>Hanya boleh pilih 1 masakan</span></label></div>`}
   <label class="tog"><input type="checkbox" id="e-aktif"${m.aktif?' checked':''}><span>Tampilkan di kasir</span></label>
@@ -877,13 +907,14 @@ function editItem(id){
    if(del){if(!del.dataset.c){del.dataset.c=1;del.textContent='Yakin hapus?';return}menu=menu.filter(x=>x.id!==m.id);sv.menu();closeM();renderSet();renderCats();renderGrid();toast(m.nama+' dihapus');return}
    if(e.target.closest('#e-ok')){
     if($('#e-one')){if($('#e-one').checked)m.jenis='satu';else if(m.jenis==='satu')delete m.jenis}
-    m.nama=$('#e-nama').value.trim();m.harga=m.jenis==='bebas'?0:num($('#e-harga').value);m.kat=$('#e-kat').value.trim()||'Lain-lain';m.aktif=$('#e-aktif').checked;
+    m.nama=$('#e-nama').value.trim();m.harga=m.jenis==='bebas'?0:num($('#e-harga').value);m.kat=($('#e-kats').value==='__new'?($('#e-kat')?.value||'').trim():$('#e-kats').value)||'Lain-lain';m.aktif=$('#e-aktif').checked;
     if(nasi){m.porsi=num($('#e-porsi').value)||5000;m.piring=num($('#e-piring').value)||6000}
     if(!m.nama){toast('Isi nama menu');return}if(!m.harga&&m.jenis!=='bebas'){toast('Isi harganya');return}
     if(old)Object.assign(old,m);else menu.push(m);
     sv.menu();closeM();renderSet();renderCats();renderGrid();toast(m.nama+' disimpan');
    }
   };
+  $('#e-kats').onchange=()=>{newKat=$('#e-kats').value==='__new';draw();if(newKat)setTimeout(()=>$('#e-kat')?.focus(),30)};
   const mk=$('#e-mk');if(mk)mk.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#e-mka').click()}};
   md.querySelectorAll('.money input').forEach(i=>{i.oninput=()=>{const p=i.selectionStart,l=i.value.length;const n=num(i.value);i.value=n?fmt(n):'';try{const d=i.value.length-l;i.setSelectionRange(p+d,p+d)}catch(e){}}});
  };
@@ -909,7 +940,7 @@ setp.addEventListener('click',async e=>{
  const id=e.target.closest('button')?.id;if(!id)return;
  if(id==='s-menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0;return}
  if(id==='me-back'){setSub='';renderSet();return}
- if(id==='me-add'){editItem(null);return}
+ if(id==='me-add'){addMenuStart();return}
  if(id==='s-test')printNota({head:set.judul,slogan:set.slogan,body:HR+'\n'+lr('Tes printer','OK')+'\n'+lr('Lebar 58mm','32 huruf')+'\n'+'12345678901234567890123456789012'+'\n'+HR,foot:set.bawah});
  if(id==='s-qdel'){set.qris='';sv.set();renderSet()}
  if(id==='n-add'){const n=$('#n-nama').value.trim(),h=num($('#n-harga').value);if(!n||!h){toast('Isi nama dan harga');return}
