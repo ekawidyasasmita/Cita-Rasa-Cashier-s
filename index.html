@@ -27,7 +27,7 @@ header h1{font-size:19px;margin:0;font-weight:750;flex:none;letter-spacing:-.01e
 .sync{flex:none;font-size:13px;display:flex;align-items:center;gap:6px;color:#fff;min-height:44px}
 .dot{width:11px;height:11px;border-radius:50%;background:#9fb3b8;flex:none}
 .dot.on{background:#5fe08f}.dot.wait{background:#ffb340}
-main{flex:1;min-height:0;position:relative}
+main{flex:1;min-height:0;position:relative;overflow:hidden}
 .view{display:none;height:100%;overflow:auto}
 .view.act{display:block}
 #v-kasir.act{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden}
@@ -104,6 +104,8 @@ nav button .n{background:var(--crab);color:#fff;border-radius:10px;font-size:12p
 .tables.mini .tb b{font-size:26px}
 .tb small{font-size:13px;opacity:.85}
 .tb.add b{font-size:44px;color:var(--sea)}
+.tb{position:relative;cursor:pointer}
+.tbx{position:absolute;top:4px;right:4px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.18);color:#fff;font-size:20px;font-weight:700;line-height:1}
 .tb.add{background:#fff;border:2px dashed var(--line)}
 .bl{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;min-height:64px}
 .bl b{font-size:18px}
@@ -214,7 +216,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.4.0';
+const APP_V='1.4.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -524,7 +526,7 @@ function pickTable(label){
 function renderBon(){
  const nm=l=>{const m=/^Meja (\d+)$/.exec(l||'');return m?+m[1]:999};
  const list=bills.filter(b=>b.items.length).sort((a,b)=>nm(a.label)-nm(b.label)||a.t-b.t);
- const box=b=>{const n=nm(b.label);return `<button class="tb busy${b.id===curId?' now':''}" data-b="${b.id}">${n<999?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span></button>`};
+ const box=b=>{const n=nm(b.label);return `<div class="tb busy${b.id===curId?' now':''}" data-b="${b.id}" role="button" tabindex="0">${n<999?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span><button class="tbx" data-del="${b.id}" aria-label="Hapus">×</button></div>`};
  $('#bonpg').innerHTML=`<h2>Meja</h2><p class="muted" style="margin-top:-8px">${list.length?list.length+' meja belum bayar. Ketuk meja untuk tambah pesanan atau bayar.':'Belum ada tamu. Tekan + untuk meja baru.'}</p>
  <div class="tables">${list.map(box).join('')}<button class="tb add" id="addt"><b>+</b><span>Meja baru</span></button><button class="tb add" id="addb"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#0f4c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Bungkus</span></button></div>`;
 }
@@ -538,7 +540,14 @@ function addTable(){
 }
 function newBungkus(){const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));let i=1;while(used.has('Bungkus '+i))i++;pickTable('Bungkus '+i);
 }
+function delBill(id){
+ const b=bills.find(x=>x.id===id);if(!b)return;
+ openM(mhead('Hapus '+esc(b.label||'bon')+'?')+`<p class="hint">${b.items.length} item senilai <b>Rp ${fmt(billTot(b))}</b> ikut terhapus dan tidak masuk riwayat. Pakai ini kalau tamu batal atau meja salah dibuat.</p>
+ <div class="row"><button class="btn ghost" data-close>Tidak</button><button class="btn red" id="dely">Ya, hapus</button></div>`);
+ $('#dely').onclick=()=>{bills=bills.filter(x=>x.id!==id);if(curId===id)curId=null;cur();sv.bills();closeM();renderCart();renderBon();toast((b.label||'Bon')+' dihapus')};
+}
 $('#bonpg').onclick=e=>{
+ const d=e.target.closest('[data-del]');if(d){delBill(d.dataset.del);return}
  const b=e.target.closest('[data-b]');if(b){const x=bills.find(y=>y.id===b.dataset.b);if(x)openBill(x);return}
  if(e.target.closest('#addt'))addTable();
  if(e.target.closest('#addb'))newBungkus();
