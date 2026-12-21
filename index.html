@@ -40,6 +40,14 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 .chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--panel);font-weight:600;color:var(--ink);border:2px solid transparent}
 .chip.on{background:var(--sea);color:#fff}
 .search{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.dd{position:relative}
+.ddb{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;padding:6px 16px;border-radius:14px;background:var(--sea);color:#fff;text-align:left}
+.ddb small{display:block;font-size:12px;opacity:.75;font-weight:600}.ddb b{font-size:19px}
+.ddb svg{transition:transform .2s;flex:none}.dd.open .ddb svg{transform:rotate(180deg)}
+.ddl{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:15;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);max-height:60vh;overflow:auto;padding:6px}
+.ddl button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;padding:0 14px;border-radius:10px;font-size:17px;font-weight:650;text-align:left}
+.ddl button small{font-size:13px;color:var(--mute);font-weight:500}
+.ddl button.on{background:#e3efec;color:var(--sea)}
 .acc{border-radius:14px;background:#fff;border:2px solid var(--line);overflow:hidden}
 .acc.open{border-color:var(--sea)}
 .acch{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 16px;font-size:18px;font-weight:750;text-align:left;background:var(--panel);scroll-margin-top:8px}
@@ -218,7 +226,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
   <section class="view" id="v-kasir">
    <div class="menu gut">
     <input class="search" id="q" type="search" placeholder="Cari menu… (mis. kepiting)" autocomplete="off">
-    <div id="cats" hidden></div>
+    <div id="cats"></div>
     <div id="grid"></div>
     <button class="cartbar" id="cartbar" hidden><span id="cbn">0 item</span><span id="cbt">Rp 0</span></button>
    </div>
@@ -248,7 +256,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.8.1';
+const APP_V='1.9.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -316,21 +324,24 @@ md.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeM()},tr
 
 /* ---------- Kasir: menu grid ---------- */
 function cats(){const s=new Set(menu.filter(m=>m.aktif).map(m=>m.kat));return [...CATORDER.filter(c=>s.has(c)),...[...s].filter(c=>!CATORDER.includes(c))]}
-function renderCats(){$('#cats').innerHTML=cats().map(c=>`<button class="chip${c===cat&&!q?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+const CHEV='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+function ddHTML(label,val,opts,open,key){return `<div class="dd${open?' open':''}"><button class="ddb" data-dd="${key}"><span><small>${label}</small><b>${esc(val)}</b></span>${CHEV}</button>${open?`<div class="ddl">${opts.map(o=>`<button data-ddv="${esc(o.v)}" data-ddk="${key}" class="${o.v===o.cur?'on':''}">${esc(o.t)}<small>${o.n} menu</small></button>`).join('')}</div>`:''}</div>`}
+let ddK=false;
+function renderCats(){const qq=q.trim();$('#cats').innerHTML=ddHTML('Kategori',qq?'Hasil cari':cat,cats().map(c=>({v:c,t:c,n:menu.filter(m=>m.aktif&&m.kat===c).length,cur:qq?'':cat})),ddK,'k')}
 function renderGrid(){
  const qq=q.trim().toLowerCase();
- const list=menu.filter(m=>m.aktif&&(!qq||(m.nama+' '+m.masak.join(' ')).toLowerCase().includes(qq)));
+ const list=menu.filter(m=>m.aktif&&(qq?(m.nama+' '+m.masak.join(' ')).toLowerCase().includes(qq):m.kat===cat));
  const card=m=>`<button class="it" data-id="${m.id}"><b>${esc(m.nama)}</b><span>${m.jenis==='bebas'?'Harga diketik':'Rp '+fmt(m.harga)}${m.satuan==='kg'?' <em>/kg</em>':''}${m.masak.length?' · '+m.masak.length+' masakan':''}</span></button>`;
- const man=`<div class="grid"><button class="it man" id="manual"><b>+ Item lain</b><span>Ketik nama &amp; harga</span></button></div>`;
- if(qq){$('#grid').innerHTML=(list.length?`<div class="grid">${list.map(card).join('')}</div>`:'<div class="empty">Menu tidak ditemukan.</div>')+man;return}
- $('#grid').innerHTML=cats().map(c=>{const it=list.filter(m=>m.kat===c),op=openCats.has(c);
-  return `<div class="acc${op?' open':''}"><button class="acch" data-acc="${esc(c)}"><span>${esc(c)} <small>${it.length} menu</small></span><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>${op?`<div class="grid">${it.map(card).join('')}</div>`:''}</div>`}).join('')+man;
+ $('#grid').innerHTML=(list.length?`<div class="grid">${list.map(card).join('')}`:'<div class="empty">Menu tidak ditemukan.</div><div class="grid">')+`<button class="it man" id="manual"><b>+ Item lain</b><span>Ketik nama &amp; harga</span></button></div>`;
 }
-let openCats=new Set(load('kn_open',['Seafood']));
-$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;q='';$('#q').value='';renderCats();renderGrid();$('.menu').scrollTop=0};
-$('#q').oninput=e=>{q=e.target.value;renderCats();renderGrid()};
+$('#cats').onclick=e=>{
+ if(e.target.closest('[data-dd]')){ddK=!ddK;renderCats();return}
+ const b=e.target.closest('[data-ddv]');if(!b)return;cat=b.dataset.ddv;q='';$('#q').value='';ddK=false;renderCats();renderGrid();$('.menu').scrollTop=0;
+};
+document.addEventListener('click',e=>{if(ddK&&!e.target.closest('#cats')){ddK=false;renderCats()}
+ if(ddM&&!e.target.closest('#me-dd')){ddM=false;if(setSub==='menu')renderMenuEd()}},true);
+$('#q').oninput=e=>{q=e.target.value;ddK=false;renderCats();renderGrid()};
 $('#grid').onclick=e=>{
- const ac=e.target.closest('[data-acc]');if(ac){const c=ac.dataset.acc;openCats.has(c)?openCats.delete(c):openCats.add(c);save('kn_open',[...openCats]);renderGrid();if(openCats.has(c))ac.scrollIntoView({block:'start',behavior:'smooth'});return}
  if(e.target.closest('#manual'))return manualItem();
  const b=e.target.closest('[data-id]');if(!b)return;const m=menu.find(x=>x.id===b.dataset.id);if(m)tapItem(m);
 };
@@ -664,7 +675,7 @@ $('#histpg').onclick=e=>{
 };
 
 /* ---------- Pengaturan ---------- */
-let setSub='',meCat='',meQ='';
+let setSub='',meCat='',meQ='',meOpen=new Set(),ddM=false;
 function renderSet(){
  if(setSub==='menu')return renderMenuEd();
  $('#setpg').innerHTML=`<h2>Pengaturan</h2>
@@ -695,13 +706,13 @@ const allCats=()=>[...new Set([...CATORDER,...menu.map(m=>m.kat)])].filter(c=>me
 function renderMenuEd(){
  const cs=allCats();if(meCat&&!cs.includes(meCat))meCat='';
  const qq=meQ.trim().toLowerCase();
- const list=menu.filter(m=>(!meCat||m.kat===meCat)&&(!qq||m.nama.toLowerCase().includes(qq)));
+ const list=menu.filter(m=>(qq?m.nama.toLowerCase().includes(qq):(!meCat||m.kat===meCat)));
  const row=m=>{const sub=m.jenis==='bebas'?'Harga diketik saat pesan':m.jenis==='nasi'?`Termos Rp ${fmt(m.porsi||5000)}/nasi · piring Rp ${fmt(m.piring||6000)}`:[m.satuan==='kg'?'Per kg':'Per porsi',m.masak.length?m.masak.length+' masakan':''].filter(Boolean).join(' · ');
   return `<button class="mi${m.aktif?'':' off'}" data-mid="${m.id}"><span class="mn"><b>${esc(m.nama)}</b><small>${sub}${m.aktif?'':' · disembunyikan'}</small></span><span class="mp">${m.jenis==='bebas'?'—':'Rp '+fmt(m.harga)}${m.satuan==='kg'?'<small>/kg</small>':''}</span></button>`};
- const groups=(meCat?[meCat]:cs).map(c=>{const it=list.filter(m=>m.kat===c);return it.length?`<div class="grp">${esc(c)}</div><div class="mgrp">${it.map(row).join('')}</div>`:''}).join('');
+ const groups=(meCat&&!qq?[meCat]:cs).map(c=>{const it=list.filter(m=>m.kat===c);return it.length?`<div class="grp">${esc(c)}</div><div class="mgrp">${it.map(row).join('')}</div>`:''}).join('');
  $('#setpg').innerHTML=`<div class="subh"><button class="x" id="me-back" aria-label="Kembali">‹</button><h2>Menu &amp; harga</h2></div>
  <input class="search" id="me-q" type="search" placeholder="Cari menu…" value="${esc(meQ)}" autocomplete="off" style="margin-bottom:10px">
- <div class="cats wrap" style="margin-bottom:6px"><button class="chip${meCat?'':' on'}" data-mc="">Semua</button>${cs.map(c=>`<button class="chip${c===meCat?' on':''}" data-mc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div id="me-dd" style="margin-bottom:6px">${ddHTML('Kategori',qq?'Hasil cari':(meCat||'Semua'),[{v:'',t:'Semua',n:menu.length,cur:meCat}].concat(cs.map(c=>({v:c,t:c,n:menu.filter(m=>m.kat===c).length,cur:meCat}))),ddM,'m')}</div>
  <div id="me-list">${groups||'<div class="empty">Menu tidak ditemukan.</div>'}</div>
  <div class="meadd"><button class="btn pri" id="me-add" style="width:100%">+ Tambah menu</button></div>`;
 }
@@ -756,7 +767,9 @@ setp.addEventListener('change',e=>{
 setp.addEventListener('input',e=>{if(e.target.id==='me-q'){meQ=e.target.value;const p=e.target.selectionStart;renderMenuEd();const q=$('#me-q');q.focus();try{q.setSelectionRange(p,p)}catch(err){}}});
 setp.addEventListener('click',async e=>{
  const mi=e.target.closest('[data-mid]');if(mi){editItem(mi.dataset.mid);return}
- const mc=e.target.closest('[data-mc]');if(mc){meCat=mc.dataset.mc;renderMenuEd();return}
+ if(e.target.closest('[data-dd="m"]')){ddM=!ddM;renderMenuEd();return}
+ const dv=e.target.closest('[data-ddk="m"]');if(dv){meCat=dv.dataset.ddv;ddM=false;renderMenuEd();return}
+ const ma=e.target.closest('[data-macc]');if(ma){const c=ma.dataset.macc;meOpen.has(c)?meOpen.delete(c):meOpen.add(c);renderMenuEd();if(meOpen.has(c)){const h=document.querySelector('[data-macc="'+CSS.escape(c)+'"]');h&&h.scrollIntoView({block:'start'})}return}
  const id=e.target.closest('button')?.id;if(!id)return;
  if(id==='s-menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0;return}
  if(id==='me-back'){setSub='';renderSet();return}
