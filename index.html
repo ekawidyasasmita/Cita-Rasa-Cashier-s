@@ -13,6 +13,7 @@
 <style>
 :root{color-scheme:light;--sea:#0f4c5c;--sea2:#0a3842;--crab:#e4572e;--crab2:#c2401b;--bg:#fff;--panel:#f1f4f2;--line:#dde4e1;--ink:#13222a;--mute:#5b6b72;--ok:#1d8a4e}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -134,6 +135,8 @@ nav button .n{background:var(--crab);color:#fff;border-radius:10px;font-size:12p
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}.tog input{width:24px;height:24px}
 .tbe{position:absolute;top:4px;left:4px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center}
 .btn.sm{min-height:44px;font-size:15px;padding:0 12px;white-space:nowrap}
+.dup{background:#fff4e0;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px;line-height:1.5}
+.col{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
 .tbx{position:absolute;top:4px;right:4px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.18);color:#fff;font-size:20px;font-weight:700;line-height:1}
 .tb.add{background:#fff;border:2px dashed var(--line)}
 .bl{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;min-height:64px}
@@ -245,7 +248,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.8.0';
+const APP_V='1.8.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -564,18 +567,42 @@ function pickTable(label){
  const nb={id:uid(),label,items:[],t:Date.now()};bills.push(nb);openBill(nb);
 }
 function renderBon(){
- const nm=l=>{const m=/^Meja (\d+)$/.exec(l||'');return m?+m[1]:999};
- const list=bills.filter(b=>b.items.length).sort((a,b)=>nm(a.label)-nm(b.label)||a.t-b.t);
- const box=b=>{const n=nm(b.label);return `<div class="tb busy${b.id===curId?' now':''}" data-b="${b.id}" role="button" tabindex="0">${n<999?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span><button class="tbx" data-del="${b.id}" aria-label="Hapus">×</button><button class="tbe" data-ren="${b.id}" aria-label="Ganti meja"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>`};
+ const nm=l=>{const m=/^Meja (\d+(?:-\d+)?)$/.exec(l||'');return m?m[1]:null};
+ const ord=l=>{const n=nm(l);return n===null?9999:parseFloat(n.replace('-','.'))};
+ const list=bills.filter(b=>b.items.length).sort((a,b)=>ord(a.label)-ord(b.label)||a.t-b.t);
+ const box=b=>{const n=nm(b.label);return `<div class="tb busy${b.id===curId?' now':''}" data-b="${b.id}" role="button" tabindex="0">${n!==null?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span><button class="tbx" data-del="${b.id}" aria-label="Hapus">×</button><button class="tbe" data-ren="${b.id}" aria-label="Ganti meja"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>`};
  $('#bonpg').innerHTML=`<h2>Meja</h2><p class="muted" style="margin-top:-8px">${list.length?list.length+' meja belum bayar. Ketuk meja untuk tambah pesanan atau bayar.':'Belum ada tamu. Tekan + untuk meja baru.'}</p>
  <div class="tables">${list.map(box).join('')}<button class="tb add" id="addt"><b>+</b><span>Meja baru</span></button><button class="tb add" id="addb"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#0f4c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Bungkus</span></button></div>`;
 }
+const normL=l=>{l=l.trim().replace(/\s+/g,' ');return /^\d+(-\d+)?$/.test(l)?'Meja '+l:l};
+const dupGroup=(base,except)=>bills.filter(x=>x.items.length&&x.id!==except&&(x.label===base||x.label.startsWith(base+'-')));
+function nextSuf(base,g){let n=1;g.forEach(x=>{const m=x.label.slice(base.length+1);if(/^\d+$/.test(m))n=Math.max(n,+m)});return n+1}
+function splitLabel(base,except){const g=dupGroup(base,except),n=nextSuf(base,g),p=g.find(x=>x.label===base);if(p)p.label=base+'-1';return base+'-'+n}
+const short=l=>l.replace(/^Meja /,'');
+const rootL=l=>l.replace(/^(Meja \d+)-\d+$/,'$1');
+function dupAsk(box,base,g,opt,except){
+ const r=rootL(base),rg=dupGroup(r,except),n=nextSuf(r,rg),plain=rg.some(x=>x.label===r);
+ box.innerHTML=`<div class="dup"><b>${esc(base)} sudah ada pesanan:</b><br>${g.map(x=>esc(x.label)+' · Rp '+fmt(billTot(x))).join('<br>')}</div>
+ <p class="hint">Mau bagaimana?</p>
+ <div class="col">
+  <button type="button" class="btn sea" id="dsep">Pisah: jadi ${plain?esc(short(r))+'-1 dan ':''}${esc(short(r))}-${n}</button>
+  ${g.length===1?`<button type="button" class="btn ghost" id="djoin">${opt.joinText(g[0])}</button>`:''}
+  <button type="button" class="btn ghost" id="dno">Batal</button></div>`;
+ $('#dsep').onclick=opt.sep;if($('#djoin'))$('#djoin').onclick=()=>opt.join(g[0]);$('#dno').onclick=opt.cancel;
+}
 function addTable(){
  openM(mhead('Meja baru')+`<form id="tf"><label class="f"><span>Nomor atau nama meja</span><input class="inp" id="tl" autocomplete="off" placeholder="mis. 5, Teras, atau Pak Budi" style="font-size:20px;min-height:56px"></label>
- <div class="row"><button type="button" class="btn ghost" id="tbk">Bungkus</button><button type="submit" class="btn pri">Buat</button></div></form>`);
+ <div id="tmsg"></div><div class="row" id="tbtn"><button type="button" class="btn ghost" id="tbk">Bungkus</button><button type="submit" class="btn pri">Buat</button></div></form>`);
  const inp=$('#tl');setTimeout(()=>inp.focus(),50);
  $('#tf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){toast('Isi nomor atau nama meja');inp.focus();return}
-  if(/^\d+$/.test(l))l='Meja '+l;closeM();pickTable(l)};
+  l=normL(l);const g=dupGroup(l);
+  if(!g.length){closeM();pickTable(l);return}
+  $('#tbtn').hidden=true;
+  dupAsk($('#tmsg'),l,g,{joinText:x=>'Tambah ke pesanan '+esc(x.label),
+   sep:()=>{const nl=splitLabel(rootL(l));sv.bills();closeM();pickTable(nl);toast('Dibuat '+nl)},
+   join:x=>{closeM();openBill(x)},
+   cancel:()=>{$('#tmsg').innerHTML='';$('#tbtn').hidden=false;inp.focus()}});
+ };
  $('#tbk').onclick=()=>{closeM();newBungkus()};
 }
 function newBungkus(){const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));let i=1;while(used.has('Bungkus '+i))i++;pickTable('Bungkus '+i);
@@ -589,13 +616,15 @@ function renameBill(id){
  const inp=$('#rl');setTimeout(()=>{inp.focus();inp.select()},50);
  const done=t=>{sv.bills();closeM();renderCart();renderBon();toast(t)};
  $('#rf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){toast('Isi nomor atau nama meja');return}
-  if(/^\d+$/.test(l))l='Meja '+l;if(l===b.label){closeM();return}
-  const ex=bills.find(x=>x.id!==b.id&&x.label===l&&x.items.length);
-  if(!ex){const o=b.label;b.label=l;done((o||'Bon')+' → '+l);return}
-  $('#rmsg').innerHTML=`<p class="hint"><b>${esc(l)}</b> masih ada pesanan (Rp ${fmt(billTot(ex))}). Gabungkan pesanan ${esc(b.label||'ini')} ke ${esc(l)}?</p><div class="row" style="margin-bottom:10px"><button type="button" class="btn ghost" id="rno">Batal</button><button type="button" class="btn sea" id="ryes">Gabungkan</button></div>`;
+  l=normL(l);if(l===b.label){closeM();return}
+  const g=dupGroup(l,b.id);
+  if(!g.length){const o=b.label;b.label=l;done((o||'Bon')+' → '+l);return}
   $('#rsv').hidden=true;
-  $('#rno').onclick=()=>{$('#rmsg').innerHTML='';$('#rsv').hidden=false;inp.focus()};
-  $('#ryes').onclick=()=>{ex.items.push(...b.items);bills=bills.filter(x=>x.id!==b.id);if(curId===b.id)curId=ex.id;done('Digabung ke '+l)};
+  dupAsk($('#rmsg'),l,g,{joinText:x=>'Gabungkan ke '+esc(x.label),
+   sep:()=>{const o=b.label;b.label=splitLabel(rootL(l),b.id);done((o||'Bon')+' → '+b.label)},
+   join:x=>{x.items.push(...b.items);bills=bills.filter(y=>y.id!==b.id);if(curId===b.id)curId=x.id;done('Digabung ke '+x.label)},
+   cancel:()=>{$('#rmsg').innerHTML='';$('#rsv').hidden=false;inp.focus()}},b.id);
+  return;
  };
 }
 function delBill(id){
