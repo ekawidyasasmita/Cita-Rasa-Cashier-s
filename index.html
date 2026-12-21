@@ -205,7 +205,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.2.0';
+const APP_V='1.2.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -385,11 +385,10 @@ $('#closecart').onclick=()=>$('#cart').classList.remove('open');
 $('#billbtn').onclick=()=>go('bon');
 function labelBill(after){
  const b=cur();
- openM(mhead('Meja / nama pelanggan')+`<input class="inp" id="lb" value="${esc(b.label)}" placeholder="mis. Meja 3 atau Pak Budi" style="margin-bottom:12px">
- <div class="quick">${[1,2,3,4,5,6,7,8,9,10,11,12].map(i=>`<button data-l="Meja ${i}">Meja ${i}</button>`).join('')}<button data-l="Bungkus">Bungkus</button></div>
+ openM(mhead('Meja / nama pelanggan')+`<input class="inp" id="lb" value="${esc(b.label)}" placeholder="mis. 5, Teras, atau Pak Budi" style="margin-bottom:12px">
  <button class="btn pri" id="lok" style="width:100%">Simpan</button>`);
  md.onclick=e=>{const l=e.target.closest('[data-l]');if(l){$('#lb').value=l.dataset.l;return}
-  if(e.target.closest('#lok')){b.label=$('#lb').value.trim();sv.bills();closeM();renderCart();renderBon();after&&after()}};
+  if(e.target.closest('#lok')){let v=$('#lb').value.trim();if(/^\d+$/.test(v))v='Meja '+v;b.label=v;sv.bills();closeM();renderCart();renderBon();after&&after()}};
 }
 function newBill(){
  bills=bills.filter(b=>b.items.length);const b={id:uid(),label:'',items:[],t:Date.now()};bills.push(b);curId=b.id;sv.bills();renderCart();
@@ -502,15 +501,12 @@ function renderBon(){
  <div class="tables">${list.map(box).join('')}<button class="tb add" id="addt"><b>+</b><span>Meja baru</span></button></div>`;
 }
 function addTable(){
- const n=Math.max(1,+set.meja||12),used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));
- openM(mhead('Meja baru')+`<p class="hint">Pilih nomor meja tamu.</p>
- <div class="tables mini">${Array.from({length:n},(_,i)=>'Meja '+(i+1)).map((l,i)=>`<button class="tb${used.has(l)?' busy':''}" data-l="${l}"><b>${i+1}</b>${used.has(l)?'<span>terisi</span>':''}</button>`).join('')}</div>
- <div class="row" style="margin-top:12px"><button class="btn ghost" id="tbk">Bungkus</button><button class="btn ghost" id="tnm">Nama pelanggan</button></div>`);
- md.onclick=e=>{
-  const t=e.target.closest('[data-l]');if(t){closeM();pickTable(t.dataset.l);return}
-  if(e.target.closest('#tbk')){closeM();let i=1;while(used.has('Bungkus '+i))i++;pickTable('Bungkus '+i);return}
-  if(e.target.closest('#tnm')){closeM();const c=cur();if(c.items.length&&c.label)newBill();labelBill(()=>go('kasir'))}
- };
+ openM(mhead('Meja baru')+`<form id="tf"><label class="f"><span>Nomor atau nama meja</span><input class="inp" id="tl" autocomplete="off" placeholder="mis. 5, Teras, atau Pak Budi" style="font-size:20px;min-height:56px"></label>
+ <div class="row"><button type="button" class="btn ghost" id="tbk">Bungkus</button><button type="submit" class="btn pri">Buat</button></div></form>`);
+ const inp=$('#tl');setTimeout(()=>inp.focus(),50);
+ $('#tf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){toast('Isi nomor atau nama meja');inp.focus();return}
+  if(/^\d+$/.test(l))l='Meja '+l;closeM();pickTable(l)};
+ $('#tbk').onclick=()=>{const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));let i=1;while(used.has('Bungkus '+i))i++;closeM();pickTable('Bungkus '+i)};
 }
 $('#bonpg').onclick=e=>{
  const b=e.target.closest('[data-b]');if(b){const x=bills.find(y=>y.id===b.dataset.b);if(x)openBill(x);return}
@@ -543,8 +539,6 @@ $('#histpg').onclick=e=>{
 function renderSet(){
  const allc=[...new Set([...CATORDER,...menu.map(m=>m.kat)])];
  $('#setpg').innerHTML=`<h2>Pengaturan</h2>
- <h3>Meja</h3>
- <label class="f"><span>Jumlah meja di restoran</span><input class="inp" id="s-meja" type="number" inputmode="numeric" min="1" max="60" value="${+set.meja||12}"></label>
  <h3>Nota</h3>
  <label class="f"><span>Judul nota</span><input class="inp" id="s-judul" value="${esc(set.judul)}"></label>
  <label class="f"><span>Slogan (di bawah judul, kosongkan kalau tidak perlu)</span><input class="inp" id="s-slogan" value="${esc(set.slogan)}"></label>
