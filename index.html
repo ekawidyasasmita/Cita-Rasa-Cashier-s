@@ -201,6 +201,8 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .cf.tot2{font-size:20px;border-bottom:0}.cf.tot2 b{font-size:28px}
 .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .qgrid button{min-height:64px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:750}
+.qgrid.sm button{min-height:52px;font-size:22px}
+.qgrid button.on{background:var(--sea);color:#fff}
 .qgrid button:active{background:#dfe9e5}
 .qrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:650}
 .step.big button{width:52px;height:52px;font-size:28px}
@@ -278,7 +280,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.8.0';
+const APP_V='2.8.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -419,12 +421,13 @@ function pickStyle(m){
   openM(mhead(esc(m.nama)+(pr?'':` <span class="muted">Rp ${fmt(m.harga)}${m.satuan==='kg'?'/kg':''}</span>`))+
   `<p class="hint">${one?'Pilih salah satu.':'Pilih masakan. Boleh 2 (dibagi dua), mis. Merica/Mentega.'}</p>
   <div class="styles">${m.masak.map(s=>`<button class="chip${sel.includes(s)?' on':''}" data-s="${esc(s)}">${sel.includes(s)&&sel.length>1?(sel.indexOf(s)+1)+'. ':''}${esc(vName(s))}${vp(s)?' · Rp '+fmt(vp(s).h):''}</button>`).join('')}</div>
-  ${kg?'':`<div class="qrow"><span>${pr?'Jumlah':'Jumlah porsi'}</span><div class="step big"><button data-qm aria-label="Kurangi">−</button><span>${qn}</span><button data-qp aria-label="Tambah">+</button></div></div>`}
+  ${kg?'':`<p class="hint" style="margin-bottom:6px">${pr?'Jumlah':'Jumlah porsi'}</p><div class="qgrid sm">${[1,2,3,4,5,6,7,8].map(n=>`<button data-qn="${n}" class="${qn===n?'on':''}">${n}</button>`).join('')}</div>
+  <button class="btn ghost" id="qty9" style="width:100%;margin-bottom:12px">${qn>8?'Jumlah: <b>'+qn+'</b> · ubah':'Ketik jumlah (lebih dari 8)'}</button>`}
   <button class="btn pri" id="sok" style="width:100%"${sel.length?'':' disabled'}>${kg?'Lanjut: timbang':'Tambah '+qn+(pr?'':' porsi')}${sel.length?' · '+esc(sel.map(vName).join('/')):''}</button>`);
   md.onclick=e=>{
    const c=e.target.closest('[data-s]');
-   if(e.target.closest('[data-qp]')){qn++;draw();return}
-   if(e.target.closest('[data-qm]')){if(qn>1)qn--;draw();return}
+   const qb=e.target.closest('[data-qn]');if(qb){qn=+qb.dataset.qn;draw();return}
+   if(e.target.closest('#qty9')){const keep=sel.slice();numpad({title:esc(m.nama)+' · jumlah',ok:'Pakai jumlah ini',fields:[{k:'q',label:'Jumlah',v:'',unit:pr?'':'porsi',pre:[10,12,15,20,25,30]}],onOk:o=>{if(o.q<=0){toast('Isi jumlahnya');return false}qn=Math.round(o.q);sel=keep;setTimeout(draw,0)}});return}
    if(c){const s=c.dataset.s;if(sel.includes(s))sel=sel.filter(x=>x!==s);else if(one)sel=[s];else{sel.push(s);if(sel.length>2)sel.shift()}draw();return}
    if(e.target.closest('#sok')){const ss=sel.slice();closeM();const v=pr&&vp(ss[0]);if(v)return addLine(m,[v.n],qn,v.h);if(kg)weigh(m,ss);else addLine(m,ss,qn)}
   };
