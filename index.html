@@ -259,7 +259,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.0.1';
+const APP_V='2.1.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -302,12 +302,13 @@ let menu=load('kn_menu',null)||defMenu();
 if(!load('kn_mig_steam',0)){menu.forEach(m=>{if(/^Indomie/.test(m.nama))return;m.nama=m.nama.replace(/\bRebus\b/g,'Steam');m.masak=[...new Set(m.masak.map(x=>x.replace(/\bRebus\b/g,'Steam')))]});save('kn_menu',menu);save('kn_mig_steam',1)}
 if(!load('kn_mig_tamb',0)){const d=defMenu();['Kerupuk','Opak-Opak','Ice Cream'].forEach(n=>{if(!menu.some(m=>m.nama===n)){const x=d.find(m=>m.nama===n);x.id='t'+uid();menu.push(x)}});save('kn_menu',menu);save('kn_mig_tamb',1)}
 menu.forEach(m=>{if(/^Nasi Putih( \(Bakul\))?$/.test(m.nama)&&!m.jenis){m.nama='Nasi Putih';Object.assign(m,NASI)}});
-let set=Object.assign({},DEFSET,load('kn_set',{}));
+const SHEET_URL='https://script.google.com/macros/s/AKfycbzaRhYn1MNAMTEpjHorJvm6KAW9ZNGPsRIN4FAT1Mp39z_15NY1afm_pscgT4Fzq8KkDw/exec';
+let set=Object.assign({},DEFSET,load('kn_set',{}));set.url=SHEET_URL;
 let bills=load('kn_bills',[]);
 let curId=load('kn_cur',null);
 let tx=load('kn_tx',[]);
 let cat='Seafood',q='',view='bon',syncing=false,histDate=today();
-const sv={menu:()=>save('kn_menu',menu),set:()=>save('kn_set',set),bills:()=>{save('kn_bills',bills);save('kn_cur',curId)},tx:()=>save('kn_tx',tx)};
+const sv={menu:()=>{save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);clearTimeout(menuT);menuT=setTimeout(syncMenu,1500)},set:()=>save('kn_set',set),bills:()=>{save('kn_bills',bills);save('kn_cur',curId)},tx:()=>save('kn_tx',tx)};
 
 const cur=()=>{let b=bills.find(b=>b.id===curId);if(!b){b={id:uid(),label:'',items:[],t:Date.now()};bills.push(b);curId=b.id;sv.bills()}return b};
 const roundTo=(v,r)=>r?Math.round(v/r)*r:Math.round(v);
@@ -696,9 +697,7 @@ function renderSet(){
  <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;width:100%">Pilih foto QRIS<input type="file" accept="image/*" id="s-qris" hidden></label>
  <h3>Perangkat &amp; Google Sheets</h3>
  <label class="f"><span>Kode perangkat (beda tiap HP/tablet, mis. A dan B, supaya nomor nota tidak bentrok)</span><input class="inp" id="s-dev" value="${esc(set.dev)}" maxlength="3"></label>
- <label class="f"><span>Link Apps Script (opsional, untuk simpan ke Google Sheets)</span><input class="inp" id="s-url" value="${esc(set.url)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
- <div class="row" style="margin-bottom:8px"><button class="btn ghost" id="s-ping">Tes koneksi</button><button class="btn ghost" id="s-sync">Kirim sekarang</button></div>
- <div class="row"><button class="btn ghost" id="s-mup">Kirim menu ke Sheets</button><button class="btn ghost" id="s-mdown">Ambil menu dari Sheets</button></div>
+ <div class="card" id="s-stat">${statHTML()}</div>
  <h3>Cadangan data</h3>
  <div class="row" style="margin-bottom:8px"><button class="btn ghost" id="s-exp">Simpan cadangan</button><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">Pulihkan<input type="file" accept=".json,application/json" id="s-imp" hidden></label></div>
  <button class="btn red" id="s-reset" style="width:100%">Kembalikan menu awal</button>
@@ -760,9 +759,9 @@ const setp=$('#setpg');
 setp.addEventListener('change',e=>{
  const el=e.target,id=el.id;
  if(id==='s-termos'||id==='s-piring'){const n=menu.find(m=>m.jenis==='nasi');if(!n)return;if(id==='s-termos')n.porsi=num(el.value);else n.piring=num(el.value);sv.menu();renderSet();toast('Tersimpan');return}
- if(['s-judul','s-slogan','s-bawah','s-cetak','s-bulat','s-dev','s-url'].includes(id)){set[id.slice(2)]=id==='s-dev'?(el.value.trim().toUpperCase()||'A'):el.value.trim();sv.set();if(id==='s-bulat')renderCart();if(id==='s-url')sync();toast('Tersimpan');return}
+ if(['s-judul','s-slogan','s-bawah','s-cetak','s-bulat','s-dev','s-url'].includes(id)){set[id.slice(2)]=id==='s-dev'?(el.value.trim().toUpperCase()||'A'):el.value.trim();sv.set();if(id==='s-bulat')renderCart();if(id==='s-url'){conn=null;renderStat();post({action:'ping'}).then(r=>{conn=!!(r&&r.ok);renderStat();toast(conn?'Terhubung ke Google Sheets':'Belum bisa terhubung. Cek link dan internet.');if(conn){sync();syncMenu()}})}toast('Tersimpan');return}
  if(id==='s-qris'&&el.files[0]){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,700/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);set.qris=c.toDataURL('image/jpeg',.85);sv.set();renderSet();toast('QRIS dipasang')};img.src=r.result};r.readAsDataURL(el.files[0]);return}
- if(id==='s-imp'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.menu)menu=d.menu;if(d.set)set=Object.assign({},DEFSET,d.set);if(d.tx){const ids=new Set(tx.map(t=>t.id));d.tx.forEach(t=>{if(!ids.has(t.id))tx.push(t)})}sv.menu();sv.set();sv.tx();renderAll();toast('Data dipulihkan')}catch(err){toast('File cadangan tidak valid')}};r.readAsText(el.files[0]);return}
+ if(id==='s-imp'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.menu)menu=d.menu;if(d.set){set=Object.assign({},DEFSET,d.set);set.url=SHEET_URL}if(d.tx){const ids=new Set(tx.map(t=>t.id));d.tx.forEach(t=>{if(!ids.has(t.id))tx.push(t)})}sv.menu();sv.set();sv.tx();renderAll();toast('Data dipulihkan')}catch(err){toast('File cadangan tidak valid')}};r.readAsText(el.files[0]);return}
  const row=el.closest('.mrow');if(row){const m=menu.find(x=>x.id===row.dataset.id);if(!m)return;const f=el.dataset.f;
   if(f==='harga')m.harga=num(el.value);else if(f==='aktif'){m.aktif=el.checked;row.classList.toggle('off',!m.aktif)}else if(f==='masak')m.masak=el.value.split(',').map(s=>s.trim()).filter(Boolean);else m[f]=el.value.trim();
   sv.menu();renderCats();renderGrid();if(f==='harga')el.value=fmt(m.harga)}
@@ -783,13 +782,27 @@ setp.addEventListener('click',async e=>{
   menu.push({id:'u'+uid(),nama:n,kat:$('#n-kat').value.trim()||'Lain-lain',harga:h,satuan:$('#n-sat').value,masak:$('#n-masak').value.split(',').map(s=>s.trim()).filter(Boolean),aktif:true});sv.menu();renderSet();renderCats();renderGrid();toast(n+' ditambahkan')}
  if(id==='s-reset'){const b=e.target;if(b.dataset.c){menu=defMenu();sv.menu();renderSet();renderCats();renderGrid();toast('Menu dikembalikan')}else{b.dataset.c=1;b.textContent='Ketuk sekali lagi untuk yakin';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Kembalikan menu awal'}},4000)}}
  if(id==='s-exp'){const blob=new Blob([JSON.stringify({menu,set,tx},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cita-rasa-cadangan-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()}
- if(id==='s-ping'){const r=await api({action:'ping'});toast(r&&r.ok?'Terhubung ke Google Sheets':'Belum bisa terhubung. Cek link dan internet.')}
- if(id==='s-sync'){await sync(true)}
- if(id==='s-mup'){const r=await api({action:'saveMenu',menu});toast(r&&r.ok?'Menu terkirim ke Sheets':'Gagal mengirim menu')}
- if(id==='s-mdown'){const r=await api({action:'getMenu'});if(r&&r.ok&&r.menu&&r.menu.length){menu=r.menu;sv.menu();renderSet();renderCats();renderGrid();toast('Menu diperbarui dari Sheets')}else toast('Menu di Sheets kosong atau gagal diambil')}
 });
 
 /* ---------- Sinkron Google Sheets ---------- */
+let menuT,conn=null,menuSyncAt=0;
+async function post(body){if(!set.url||!navigator.onLine)return null;try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify(body)});return await r.json()}catch(e){return null}}
+async function syncMenu(){
+ if(!set.url||!navigator.onLine)return;
+ const lt=load('kn_menuts',0);
+ if(load('kn_menudirty',false)){const r=await post({action:'saveMenu',menu,ts:lt});conn=!!(r&&r.ok);if(conn){save('kn_menudirty',false);menuSyncAt=Date.now()}renderStat();return}
+ const r=await post({action:'getMenu'});conn=!!(r&&r.ok);renderStat();if(!conn)return;
+ if(!r.menu||!r.menu.length||(!r.ts&&lt)){save('kn_menudirty',true);return syncMenu()}
+ if((r.ts||0)>lt){menu=r.menu;save('kn_menu',menu);save('kn_menuts',r.ts);renderCats();renderGrid();if(view==='menu')renderSet();toast('Menu diperbarui dari HP lain')}
+ menuSyncAt=Date.now();renderStat();
+}
+function statHTML(){
+ if(!set.url)return '<span class="muted">Belum disambungkan. Tempel link Apps Script di atas.</span>';
+ const pend=tx.filter(t=>!t.synced).length;
+ const c=!navigator.onLine?'<b style="color:#b3261e">Offline</b> · data dikirim begitu ada internet':conn===null?'Mengecek koneksi…':conn?'<b style="color:var(--ok)">Terhubung ✓</b>':'<b style="color:#b3261e">Belum terhubung</b> · cek lagi linknya';
+ return c+'<br><span class="muted">'+(pend?pend+' nota menunggu dikirim':'Semua nota sudah terkirim')+' · menu '+(load('kn_menudirty',false)?'menunggu dikirim':'tersinkron otomatis')+'</span>';
+}
+function renderStat(){const e=$('#s-stat');if(e)e.innerHTML=statHTML()}
 async function api(body){
  if(!set.url){toast('Isi link Apps Script dulu');return null}
  try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify(body)});return await r.json()}catch(e){return null}
@@ -801,17 +814,17 @@ async function sync(manual){
  if(!navigator.onLine){if(manual)toast('Tidak ada internet');return}
  syncing=true;renderSync();
  try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify({action:'tx',data:pend.map(({synced,...t})=>t)})});const j=await r.json();
-  if(j.ok){const ids=new Set(j.ids);tx.forEach(t=>{if(ids.has(t.id))t.synced=true});sv.tx();if(manual)toast(ids.size+' nota terkirim')}}
+  conn=!!j.ok;if(j.ok){const ids=new Set(j.ids);tx.forEach(t=>{if(ids.has(t.id))t.synced=true});sv.tx();if(manual)toast(ids.size+' nota terkirim')}}
  catch(e){if(manual)toast('Gagal kirim, dicoba lagi nanti')}
- syncing=false;renderSync();if(view==='hist')renderHist();
+ syncing=false;renderSync();renderStat();if(view==='hist')renderHist();
 }
 function renderSync(){
  const pend=tx.filter(t=>!t.synced).length,on=navigator.onLine;
  $('#dot').className='dot'+(on?(pend&&set.url?' wait':' on'):'');
  $('#synctx').textContent=!on?'Offline':syncing?'Mengirim…':(set.url&&pend?pend+' antre':'Online');
 }
-addEventListener('online',()=>sync());addEventListener('offline',renderSync);
-setInterval(()=>sync(),60000);
+addEventListener('online',()=>{sync();syncMenu()});addEventListener('offline',renderSync);
+setInterval(()=>{sync();syncMenu()},60000);setTimeout(syncMenu,2500);
 
 /* ---------- Navigasi ---------- */
 function go(v){view=v;const sec=v==='menu'?'set':v,tab=v==='kasir'?'bon':v;
