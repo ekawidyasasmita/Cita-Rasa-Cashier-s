@@ -66,7 +66,7 @@ main{flex:1;min-height:0;position:relative;overflow:hidden}
 .it span em{font-style:normal;color:var(--crab2);font-weight:700}
 .it.man{background:#fff;border:2px dashed var(--line)}
 .grp{font-size:14px;font-weight:700;color:var(--mute);margin:6px 0 -2px}
-.cartbar{position:sticky;bottom:0;margin-top:auto;background:var(--crab);color:#fff;border-radius:14px;min-height:58px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.cartbar{white-space:nowrap;gap:10px;position:sticky;bottom:0;margin-top:auto;background:var(--crab);color:#fff;border-radius:14px;min-height:58px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .cartbar[hidden]{display:none}
 aside{background:#fff;display:flex;flex-direction:column;min-height:0}
 .ch{display:flex;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -187,6 +187,18 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .pre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .pre button small{font-weight:500;color:var(--mute)}
 .pre button{flex:1 0 auto;min-height:46px;border-radius:10px;background:#e6efec;font-weight:700;padding:0 12px}
+.bkseg{margin-top:-2px}.bkseg button{min-height:48px;font-size:16px}
+.bkseg.bkon{background:#fde3d6}.bkseg.bkon button.on{background:var(--crab);color:#fff}
+.ln.isbk{background:#fff4ee;margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:10px}
+.lact{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.lact button{min-height:36px;padding:0 12px;border-radius:18px;background:var(--panel);font-size:14px;font-weight:650}
+.lact button.on{background:var(--crab);color:#fff}
+.ctn{font-size:14px;color:var(--crab2);margin-top:2px;text-align:left}
+.tag.bkt{background:var(--crab);color:#fff}
+.cfl{max-height:45vh;overflow:auto;margin-bottom:8px}
+.cf{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:17px;align-items:center}
+.cf small{color:var(--mute);font-size:14px}
+.cf.tot2{font-size:20px;border-bottom:0}.cf.tot2 b{font-size:28px}
 .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .qgrid button{min-height:64px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:750}
 .qgrid button:active{background:#dfe9e5}
@@ -236,6 +248,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
    <div class="menu gut">
     <input class="search" id="q" type="search" placeholder="Cari menu… (mis. kepiting)" autocomplete="off">
     <div id="cats"></div>
+    <div class="seg bkseg" id="bkseg"><button data-bm="0" class="on">Makan di sini</button><button data-bm="1">Bungkus</button></div>
     <div id="grid"></div>
     <button class="cartbar" id="cartbar" hidden><span id="cbn">0 item</span><span id="cbt">Rp 0</span></button>
    </div>
@@ -265,7 +278,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.5.0';
+const APP_V='2.6.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -319,15 +332,30 @@ const sv={menu:()=>{save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_m
 const cur=()=>{let b=bills.find(b=>b.id===curId);if(!b){b={id:uid(),label:'',items:[],t:Date.now()};bills.push(b);curId=b.id;sv.bills()}return b};
 const roundTo=(v,r)=>r?Math.round(v/r)*r:Math.round(v);
 const lineTot=l=>l.sat==='kg'?roundTo(l.harga*l.q,+set.bulat):Math.round(l.harga*l.q);
-const billTot=b=>b.items.reduce((s,l)=>s+lineTot(l),0);
+const billSub=b=>b.items.reduce((s,l)=>s+lineTot(l),0);
+const billDisk=b=>{const s=billSub(b);return Math.min(s,b.diskP?Math.round(s*b.diskP/100):(b.disk||0))};
+const billTot=b=>billSub(b)-billDisk(b);
 const qtyTxt=l=>l.sat==='kg'?fmtW(l.q)+' kg':l.q+'x';
 
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
 /* ---------- Modal ---------- */
 const ov=$('#ov'),md=$('#md');
-function openM(html){md.innerHTML=html;ov.hidden=false;md.scrollTop=0}
-function closeM(){ov.hidden=true;md.innerHTML='';md.onclick=null}
+function openM(html){md.innerHTML=html;ov.hidden=false;md.scrollTop=0;sh()}
+function closeM(){ov.hidden=true;md.innerHTML='';md.onclick=null;sh()}
+let hasGuard=false,popIgnore=0,hT;
+try{history.replaceState({root:1},'')}catch(e){}
+const cartOpen=()=>$('#cart').classList.contains('open');
+function openCart(){$('#cart').classList.add('open');sh()}
+function closeCart(){$('#cart').classList.remove('open');sh()}
+function syncHist(){const need=!ov.hidden||cartOpen()||view!=='bon';
+ try{if(need&&!hasGuard){history.pushState({g:1},'');hasGuard=true}else if(!need&&hasGuard){hasGuard=false;popIgnore++;history.back()}}catch(e){}}
+function sh(){clearTimeout(hT);hT=setTimeout(syncHist,0)}
+addEventListener('popstate',()=>{
+ hasGuard=false;if(popIgnore){popIgnore--;return}
+ if(!ov.hidden)closeM();else if(cartOpen())closeCart();else if(view!=='bon')go('bon');
+ sh();
+});
 ov.addEventListener('click',e=>{if(e.target===ov)closeM()});
 const mhead=t=>`<div class="mh"><h3>${t}</h3><button class="x" data-close aria-label="Tutup">×</button></div>`;
 md.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeM()},true);
@@ -408,11 +436,18 @@ function nasi(m){
  };
 }
 const lineName=(m,sel)=>sel.length?m.nama+' '+sel.join('/'):m.nama;
+let bkMode=false,bkFor='';
+const isBkBill=b=>/^Bungkus/i.test(b.label||'');
+const bkOn=b=>!isBkBill(b)&&bkMode&&bkFor===b.id;
+function renderBk(){const b=cur(),on=bkOn(b);$('#bkseg').hidden=isBkBill(b);$('#bkseg').classList.toggle('bkon',on);
+ $('#bkseg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',(x.dataset.bm==='1')===on))}
+$('#bkseg').onclick=e=>{const x=e.target.closest('[data-bm]');if(!x)return;bkMode=x.dataset.bm==='1';bkFor=cur().id;renderBk();if(bkMode)toast('Menu berikutnya ditandai BUNGKUS')};
 function addLine(m,sel,qn,harga){
  const b=cur(),nama=lineName(m,sel),h=harga??m.harga;
- const ex=m.satuan!=='kg'&&!m.nq&&b.items.find(l=>l.nama===nama&&l.harga===h&&l.sat!=='kg'&&(l.ut||'')===(m.ut||''));
- if(ex)ex.q+=qn;else b.items.push({k:uid(),id:m.id,nama,kat:m.kat,harga:h,sat:m.satuan,q:qn,ut:m.ut||'',nq:!!m.nq});
- sv.bills();renderCart();toast('+ '+nama+(m.satuan==='kg'?' '+fmtW(qn)+' kg':qn>1?' ×'+qn:''));
+ const bk=bkOn(b);
+ const ex=m.satuan!=='kg'&&!m.nq&&b.items.find(l=>l.nama===nama&&l.harga===h&&l.sat!=='kg'&&(l.ut||'')===(m.ut||'')&&!!l.bk===bk&&!l.ct);
+ if(ex)ex.q+=qn;else b.items.push({k:uid(),id:m.id,nama,kat:m.kat,harga:h,sat:m.satuan,q:qn,ut:m.ut||'',nq:!!m.nq,bk});
+ sv.bills();renderCart();toast((bk?'Bungkus + ':'+ ')+nama+(m.satuan==='kg'?' '+fmtW(qn)+' kg':qn>1?' ×'+qn:''));
 }
 
 /* ---------- Numpad ---------- */
@@ -470,24 +505,38 @@ function renderCart(){
  const b=cur(),t=billTot(b),n=b.items.length;
  $('#billlbl').textContent=b.label||'Daftar meja';
  $('#carth').textContent='Pesanan'+(b.label?' · '+b.label:'');
- $('#lines').innerHTML=n?b.items.map(l=>`<div class="ln" data-k="${l.k}">
-  <button class="nm" data-e>${esc(l.nama)}<div class="sub">${l.nq?'Ketuk untuk ubah harga':qtyTxt(l)+' × Rp '+fmt(l.harga)+(l.sat==='kg'?'/kg':'')}</div></button>
+ $('#lines').innerHTML=n?b.items.map(l=>`<div class="ln${l.bk?' isbk':''}" data-k="${l.k}">
+  <div><button class="nm" data-e>${esc(l.nama)}<div class="sub">${l.nq?'Ketuk untuk ubah harga':qtyTxt(l)+' × Rp '+fmt(l.harga)+(l.sat==='kg'?'/kg':'')}</div>${l.ct?`<div class="ctn">Catatan: ${esc(l.ct)}</div>`:''}</button>
+  <div class="lact">${isBkBill(b)?'':`<button data-bk class="${l.bk?'on':''}">${l.bk?'✓ Bungkus':'Bungkus'}</button>`}<button data-ct>${l.ct?'Ubah catatan':'+ Catatan'}</button></div></div>
   <div><div class="tot">Rp ${fmt(lineTot(l))}</div>${l.sat!=='kg'&&!l.nq?`<div class="step"><button data-m aria-label="Kurangi">−</button><span>${l.q}</span><button data-p aria-label="Tambah">+</button></div>`:''}</div>
- </div>`).join(''):'<div class="empty">Belum ada pesanan.<br>Pilih menu di sebelah kiri.</div>';
+ </div>`).join(''):'<div class="empty">Belum ada pesanan.<br>Pilih menu dulu.</div>';
  $('#tot').textContent='Rp '+fmt(t);
- $('#cbn').textContent=n+' item · Lihat pesanan';$('#cbt').textContent='Rp '+fmt(t);$('#cartbar').hidden=!n;
+ $('#cbn').textContent=n+' item · Lihat & bayar';$('#cbt').textContent='Rp '+fmt(t);$('#cartbar').hidden=!n;
  ['#bpay','#bbill','#bsave'].forEach(s=>$(s).disabled=!n);
+ if(bkFor!==b.id){bkMode=false;bkFor=b.id}renderBk();
  renderNbon();
 }
 $('#lines').onclick=e=>{
  const row=e.target.closest('.ln');if(!row)return;const b=cur(),l=b.items.find(x=>x.k===row.dataset.k);if(!l)return;
  if(e.target.closest('[data-p]')){l.q++;sv.bills();renderCart();return}
  if(e.target.closest('[data-m]')){l.q--;if(l.q<=0)b.items=b.items.filter(x=>x!==l);sv.bills();renderCart();return}
+ if(e.target.closest('[data-bk]')){l.bk=!l.bk;sv.bills();renderCart();return}
+ if(e.target.closest('[data-ct]')){noteLine(l);return}
  if(e.target.closest('[data-e]'))editLine(l);
 };
-$('#cartbar').onclick=()=>$('#cart').classList.add('open');
-$('#bren').onclick=()=>{const b=cur();if(!b.label&&!b.items.length){$('#cart').classList.remove('open');go('bon');return}renameBill(b.id)};
-$('#closecart').onclick=()=>$('#cart').classList.remove('open');
+function noteLine(l){
+ const Q=['Tidak pedas','Sedikit pedas','Pedas','Tanpa MSG','Kuah dipisah','Betina','Jantan'];
+ openM(mhead('Catatan · '+esc(l.nama))+`<form id="nf"><input class="inp" id="nt" value="${esc(l.ct||'')}" placeholder="mis. tidak pedas" autocomplete="off" style="margin-bottom:10px">
+ <div class="styles">${Q.map(x=>`<button type="button" class="chip" data-q="${x}">${x}</button>`).join('')}</div>
+ <div class="row">${l.ct?'<button type="button" class="btn red" id="nd">Hapus catatan</button>':''}<button type="submit" class="btn pri">Simpan</button></div></form>`);
+ const i=$('#nt');
+ md.onclick=e=>{const q=e.target.closest('[data-q]');if(q){i.value=i.value.trim()?i.value.trim()+', '+q.dataset.q:q.dataset.q;return}
+  if(e.target.closest('#nd')){l.ct='';sv.bills();closeM();renderCart()}};
+ $('#nf').onsubmit=e=>{e.preventDefault();l.ct=i.value.trim();sv.bills();closeM();renderCart()};
+}
+$('#cartbar').onclick=()=>openCart();
+$('#bren').onclick=()=>{const b=cur();if(!b.label&&!b.items.length){closeCart();go('bon');return}renameBill(b.id)};
+$('#closecart').onclick=()=>closeCart();
 $('#billbtn').onclick=()=>go('bon');
 function labelBill(after){
  const b=cur();
@@ -500,14 +549,37 @@ function newBill(){
  bills=bills.filter(b=>b.items.length);const b={id:uid(),label:'',items:[],t:Date.now()};bills.push(b);curId=b.id;sv.bills();renderCart();
 }
 $('#bsave').onclick=()=>{
- const b=cur();$('#cart').classList.remove('open');
+ const b=cur();closeCart();
  if(!b.label){go('bon');toast('Pilih meja untuk pesanan ini');return}
  newBill();go('bon');toast('Bon '+b.label+' disimpan');
 };
 $('#bbill').onclick=()=>{const b=cur();showNota(notaData(b,null),'Tagihan (belum dibayar)')};
 
 /* ---------- Bayar ---------- */
-$('#bpay').onclick=()=>payModal();
+$('#bpay').onclick=()=>confirmPay();
+function confirmPay(){
+ const b=cur(),sub=billSub(b),dk=billDisk(b);
+ const row=l=>`<div class="cf"><span><b>${esc(l.nama)}</b>${l.bk&&!isBkBill(b)?' <span class="tag bkt">Bungkus</span>':''}<br><small>${l.nq?'':qtyTxt(l)}${l.ct?' · '+esc(l.ct):''}</small></span><b>Rp ${fmt(lineTot(l))}</b></div>`;
+ openM(mhead('Cek pesanan'+(b.label?' · '+esc(b.label):''))+`<div class="cfl">${b.items.map(row).join('')}</div>
+ ${dk?`<div class="cf"><span>Subtotal</span><span>Rp ${fmt(sub)}</span></div><div class="cf" style="color:var(--ok)"><span>Potongan${b.diskP?' '+b.diskP+'%':''}</span><span>− Rp ${fmt(dk)}</span></div>`:''}
+ <div class="cf tot2"><span>Total</span><b>Rp ${fmt(sub-dk)}</b></div>
+ <button class="btn ghost" id="cdk" style="width:100%;margin-bottom:10px">${dk?'Ubah potongan':'+ Potongan harga'}</button>
+ <p class="hint" style="text-align:center;font-size:16px">Sudah benar?</p>
+ <div class="row"><button class="btn ghost" id="cno">Ubah lagi</button><button class="btn pri" id="cyes">Benar, bayar</button></div>`);
+ $('#cno').onclick=()=>closeM();$('#cyes').onclick=()=>payModal();$('#cdk').onclick=()=>discModal();
+}
+function discModal(){
+ const b=cur(),sub=billSub(b);
+ openM(mhead('Potongan harga')+`<p class="hint">Subtotal Rp ${fmt(sub)}. Pilih potongan:</p>
+ <div class="qgrid">${[5,10,15,20].map(p=>`<button data-pc="${p}" style="font-size:22px">${p}%</button>`).join('')}</div>
+ <button class="btn ghost" id="drp" style="width:100%;margin-bottom:8px">Ketik jumlah (Rp)</button>
+ ${billDisk(b)?'<button class="btn red" id="d0" style="width:100%;margin-bottom:8px">Tanpa potongan</button>':''}
+ <button class="btn ghost" id="dbk" style="width:100%">Kembali</button>`);
+ md.onclick=e=>{const p=e.target.closest('[data-pc]');if(p){b.diskP=+p.dataset.pc;b.disk=0;sv.bills();renderCart();confirmPay();return}
+  if(e.target.closest('#d0')){b.diskP=0;b.disk=0;sv.bills();renderCart();confirmPay();return}
+  if(e.target.closest('#dbk')){confirmPay();return}
+  if(e.target.closest('#drp')){numpad({title:'Potongan (Rp)',ok:'Pakai potongan',fields:[{k:'h',label:'Potongan',v:'',money:true}],onOk:o=>{b.disk=Math.min(o.h,sub);b.diskP=0;sv.bills();renderCart();setTimeout(confirmPay,0)}})}};
+}
 function payModal(){
  const b=cur(),t=billTot(b);let met='Tunai',v='',fresh=true;
  const quick=()=>{const s=new Set([t]);[5000,10000,20000,50000,100000].forEach(d=>{const c=Math.ceil(t/d)*d;if(c>t)s.add(c)});return [...s].sort((a,b)=>a-b).slice(0,4)};
@@ -521,7 +593,7 @@ function payModal(){
    <div class="chg${kem<0?' bad':''}"><span>${kem<0?'Kurang':'Kembalian'}</span><span>Rp ${fmt(Math.abs(kem))}</span></div>`
   :met==='QRIS'?(set.qris?`<div class="qris"><img src="${set.qris}" alt="Kode QRIS"><p class="muted">Minta pelanggan scan, cek notifikasi masuk dulu.</p></div>`:`<p class="hint">Gambar QRIS belum dipasang. Bisa ditambah di menu Pengaturan.</p>`)
   :`<p class="hint">Cek dulu transfer sudah masuk ke rekening, baru tekan Selesai.</p>`)+
-  `<div class="row"><button class="btn ghost" id="pnp"${met==='Tunai'&&kem<0?' disabled':''}>Selesai</button><button class="btn pri" id="pok"${met==='Tunai'&&kem<0?' disabled':''}>Selesai &amp; cetak</button></div>`);
+  `<div class="row"><button class="btn ghost" id="pnp"${met==='Tunai'&&kem<0?' disabled':''}>Selesai tanpa cetak</button><button class="btn pri" id="pok"${met==='Tunai'&&kem<0?' disabled':''}>Selesai &amp; cetak nota</button></div>`);
   md.onclick=e=>{
    const m=e.target.closest('[data-m]');if(m){met=m.dataset.m;draw();return}
    const qq=e.target.closest('[data-q]');if(qq){v=qq.dataset.q;fresh=false;draw();return}
@@ -534,10 +606,10 @@ function payModal(){
 }
 function nextNo(){const s=load('kn_seq',{d:'',n:0}),d=today();if(s.d!==d){s.d=d;s.n=0}s.n++;save('kn_seq',s);return (set.dev||'A')+'-'+String(s.n).padStart(3,'0')}
 function finish(b,met,paid,kem){
- const T={id:uid(),no:b.reNo||nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,q:l.q,harga:l.harga,sub:lineTot(l)})),total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:set.dev,synced:false};
+ const T={id:uid(),no:b.reNo||nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',q:l.q,harga:l.harga,sub:lineTot(l)})),sub:billSub(b),disk:billDisk(b),diskP:b.diskP||0,total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:set.dev,synced:false};
  tx.push(T);sv.tx();
  bills=bills.filter(x=>x.id!==b.id);curId=null;cur();sv.bills();
- $('#cart').classList.remove('open');renderCart();sync();go('bon');
+ closeCart();renderCart();sync();go('bon');
  return T;
 }
 
@@ -548,14 +620,20 @@ const ctr=s=>{s=String(s);return s.length>=W?s:' '.repeat(Math.floor((W-s.length
 function wrap(s,w=W){const out=[];let cur='';String(s).split(' ').forEach(word=>{while(word.length>w){if(cur){out.push(cur);cur=''}out.push(word.slice(0,w));word=word.slice(w)}if((cur+' '+word).trim().length>w){out.push(cur);cur=word}else cur=(cur?cur+' ':'')+word});if(cur)out.push(cur);return out}
 const dmy=d=>{const [y,m,dd]=d.split('-');return dd+'/'+m+'/'+y.slice(2)};
 function notaData(b,T){
- const items=T?T.items:b.items.map(l=>({nama:l.nama,sat:l.sat,ut:l.ut||'',nq:!!l.nq,q:l.q,harga:l.harga,sub:lineTot(l)}));
+ const items=T?T.items:b.items.map(l=>({nama:l.nama,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',q:l.q,harga:l.harga,sub:lineTot(l)}));
  const L=[HR];
  L.push(lr('No: '+(T?T.no:'-'),dmy(T?T.tgl:today())+' '+(T?T.jam:nowT())));
  const lab=T?T.label:b.label;if(lab)L.push(...wrap('Meja/Nama: '+lab));
  L.push(HR);
- items.forEach(i=>{if(i.nq){const w=wrap(i.nama,W-12);w.slice(0,-1).forEach(x=>L.push(x));L.push(lr(w[w.length-1],fmt(i.sub)));return}L.push(...wrap(i.nama));L.push(lr(' '+(i.sat==='kg'?fmtW(i.q)+'kg':i.q)+' x '+fmt(i.harga),fmt(i.sub)))});
+ const one=i=>{if(i.nq){const w=wrap(i.nama,W-12);w.slice(0,-1).forEach(x=>L.push(x));L.push(lr(w[w.length-1],fmt(i.sub)))}else{L.push(...wrap(i.nama));L.push(lr(' '+(i.sat==='kg'?fmtW(i.q)+'kg':i.q)+' x '+fmt(i.harga),fmt(i.sub)))}
+  if(i.ct)wrap('* '+i.ct,W-2).forEach(x=>L.push('  '+x))};
+ const allBk=/^Bungkus/i.test(lab||'');
+ items.filter(i=>allBk||!i.bk).forEach(one);
+ const bks=allBk?[]:items.filter(i=>i.bk);
+ if(bks.length){const t=' BUNGKUS ',p=W-t.length,h=Math.floor(p/2);L.push('-'.repeat(h)+t+'-'.repeat(p-h));bks.forEach(one)}
  L.push(HR);
- const tot=T?T.total:billTot(b);
+ const tot=T?T.total:billTot(b),dk=T?(T.disk||0):billDisk(b),dp=T?(T.diskP||0):(b.diskP||0);
+ if(dk){L.push(lr('Subtotal',fmt(tot+dk)));L.push(lr('Potongan'+(dp?' '+dp+'%':''),'-'+fmt(dk)))}
  L.push(lr('TOTAL','Rp '+fmt(tot)));
  if(T){L.push(lr(T.metode,fmt(T.bayar)));if(T.metode==='Tunai')L.push(lr('Kembali',fmt(T.kembali)));if(T.status==='BATAL')L.push(ctr('*** DIBATALKAN ***'))}
  else L.push(ctr('(BELUM DIBAYAR)'));
@@ -692,7 +770,7 @@ $('#histpg').onchange=e=>{if(e.target.id==='hd'){histDate=e.target.value||today(
 function reopenTx(T){
  let label=T.label||'';
  if(label&&bills.some(b=>b.items.length&&b.label===label))label=label+' (edit '+T.no+')';
- const nb={id:uid(),label,items:T.items.map(i=>({k:uid(),id:'',nama:i.nama,kat:i.kat||'',harga:i.harga,sat:i.sat,q:i.q,ut:i.ut||'',nq:!!i.nq})),t:Date.now(),reNo:T.no};
+ const nb={id:uid(),label,items:T.items.map(i=>({k:uid(),id:'',nama:i.nama,kat:i.kat||'',harga:i.harga,sat:i.sat,q:i.q,ut:i.ut||'',nq:!!i.nq,bk:!!i.bk,ct:i.ct||''})),t:Date.now(),reNo:T.no,disk:T.diskP?0:(T.disk||0),diskP:T.diskP||0};
  delTx([T]);bills.push(nb);openBill(nb);toast('Nota '+T.no+' dibuka lagi. Ubah lalu bayar ulang.');
 }
 function delTx(list){
@@ -883,7 +961,7 @@ function askPin(then){
 function go(v){
  if((v==='menu'||v==='set')&&Date.now()>unlockUntil){return askPin(()=>go(v))}
  if(v==='menu'||v==='set'){unlockUntil=Math.max(unlockUntil,Date.now()+15*60000);try{sessionStorage.setItem('kn_unl',unlockUntil)}catch(e){}}
- view=v;const sec=v==='menu'?'set':v,tab=v==='kasir'?'bon':v;
+ view=v;sh();const sec=v==='menu'?'set':v,tab=v==='kasir'?'bon':v;
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('act',s.id==='v-'+sec));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
  document.body.classList.toggle('inkasir',v==='kasir');
  if(v==='bon')renderBon();if(v==='hist')renderHist();if(v==='set'){setSub='';renderSet()}if(v==='menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0}}
