@@ -283,7 +283,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.9.0';
+const APP_V='3.0.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -313,7 +313,10 @@ const SPEC=[
 ['Telur Dadar Polos','Telur',25000,'porsi'],['Telur Dadar Bawang','Telur',35000,'porsi'],['Telur Dadar Pareh','Telur',25000,'porsi'],['Telur Mata Sapi','Telur',25000,'porsi'],
 ['Nasi Putih','Nasi & Mie',60000,'porsi'],['Nasi Goreng','Nasi & Mie',30000,'porsi','Ayam|Seafood'],['Indomie','Nasi & Mie',30000,'porsi','Goreng|Rebus'],
 ['Kerupuk','Tambahan',5000,'porsi'],['Opak-Opak','Tambahan',10000,'porsi'],['Ice Cream','Tambahan',0,'porsi'],
-...[['Kelapa Muda',20000],['Aqua 600ml',6000],['Aqua 1500ml',12000],['Sanford 600ml',3000],['Sanford 1500ml',6000],['Kopi O',7000],['Kopi Susu Panas',10000],['Kopi Susu Dingin',12000],['Kopi Hitam Dingin',10000],['Kopi Pahit (Tanpa Gula)',7000],['Teh O Panas',6000],['Teh Obeng',6000],['Teh Tawar Panas',6000],['Teh Tawar Dingin',6000],['Teh Susu Panas',8000],['Teh Susu Dingin',8000],['Susu Putih Panas',8000],['Susu Putih Dingin',8000],['Milo Panas',10000],['Milo Dingin',12000],['Teh Bunga (Kaleng)',8000],['Cincau (Kaleng)',8000],['Soya Kundur (Kaleng)',8000],['Cola-Cola (Kaleng)',10000],['Sprite (Kaleng)',10000],['Fanta (Kaleng)',10000],['AW (Kaleng)',10000],['100 Plus (Kaleng)',10000],['Sarsi (Kaleng)',10000],['Pokka (Botol)',10000],['Nii Green Tea (Botol)',10000],['Pocari Sweat (Botol)',10000],['Cola-Cola (Botol)',10000],['Sprite (Botol)',10000],['Fanta (Botol)',10000],['Jeruk Nipis / Manis',10000]].map(([n,h])=>[n,'Minuman',h,'porsi']),
+...[['Kelapa Muda',20000],['Aqua',6000,'600ml=6000|1500ml=12000'],['Sanford',3000,'600ml=3000|1500ml=6000'],['Kopi O',7000],['Kopi Susu',10000,'Panas=10000|Dingin=12000'],['Kopi Hitam Dingin',10000],['Kopi Pahit (Tanpa Gula)',7000],
+ ['Teh O',6000,'Panas=6000|Obeng (dingin)=6000'],['Teh Tawar',6000,'Panas=6000|Dingin=6000'],['Teh Susu',8000,'Panas=8000|Dingin=8000'],['Susu Putih',8000,'Panas=8000|Dingin=8000'],['Milo',10000,'Panas=10000|Dingin=12000'],
+ ['Teh Bunga (Kaleng)',8000],['Cincau (Kaleng)',8000],['Soya Kundur (Kaleng)',8000],['Coca-Cola',10000,'Kaleng=10000|Botol=10000'],['Sprite',10000,'Kaleng=10000|Botol=10000'],['Fanta',10000,'Kaleng=10000|Botol=10000'],
+ ['AW (Kaleng)',10000],['100 Plus (Kaleng)',10000],['Sarsi (Kaleng)',10000],['Pokka (Botol)',10000],['Nii Green Tea (Botol)',10000],['Pocari Sweat (Botol)',10000],['Jeruk Nipis / Manis',10000]].map(([n,h,v])=>v?[n,'Minuman',h,'porsi',v]:[n,'Minuman',h,'porsi']),
 ...['Heineken','Carlsberg','Bintang'].map(n=>[n,'Alkohol',20000,'porsi','Kaleng=20000|Botol=55000'])
 ];
 const NASI={jenis:'nasi',porsi:5000,piring:6000};
@@ -329,6 +332,14 @@ function mergeItems(nama,pairs){const olds=pairs.map(([n])=>menu.find(m=>m.nama=
  const a=olds[0],i=menu.indexOf(a);menu=menu.filter(m=>!olds.includes(m));menu.splice(i,0,{id:a.id,nama,kat:a.kat,harga:a.harga,satuan:'porsi',masak:pairs.map(p=>p[1]),aktif:true,jenis:'satu'});return true}
 function mergePriced(nama,pairs){const olds=pairs.map(([n])=>menu.find(m=>m.nama===n));if(olds.some(x=>!x)||menu.some(m=>m.nama===nama))return false;
  const a=olds[0],i=menu.indexOf(a);menu=menu.filter(m=>!olds.includes(m));menu.splice(i,0,{id:a.id,nama,kat:a.kat,harga:Math.min(...olds.map(o=>o.harga)),satuan:'porsi',masak:pairs.map((p,k)=>p[1]+'='+olds[k].harga),aktif:true});return true}
+if(!load('kn_mig_mnm',0)){let ch=false;const PD=[['Panas','Panas'],['Dingin','Dingin']];
+ [['Aqua',[['Aqua 600ml','600ml'],['Aqua 1500ml','1500ml']]],['Sanford',[['Sanford 600ml','600ml'],['Sanford 1500ml','1500ml']]],
+  ['Kopi Susu',[['Kopi Susu Panas','Panas'],['Kopi Susu Dingin','Dingin']]],['Teh O',[['Teh O Panas','Panas'],['Teh Obeng','Obeng (dingin)']]],
+  ...['Teh Tawar','Teh Susu','Susu Putih','Milo'].map(n=>[n,[[n+' Panas','Panas'],[n+' Dingin','Dingin']]]),
+  ['Coca-Cola',[['Cola-Cola (Kaleng)','Kaleng'],['Cola-Cola (Botol)','Botol']]],
+  ...['Sprite','Fanta'].map(n=>[n,[[n+' (Kaleng)','Kaleng'],[n+' (Botol)','Botol']]])
+ ].forEach(([n,p])=>{ch=mergePriced(n,p)||ch});
+ if(ch){save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true)}save('kn_mig_mnm',1)}
 if(!load('kn_mig_bir',0)){let ch=false;['Heineken','Carlsberg','Bintang'].forEach(n=>{ch=mergePriced(n,[[n+' Kaleng','Kaleng'],[n+' Botol','Botol']])||ch});
  if(ch){save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true)}save('kn_mig_bir',1)}
 if(!load('kn_mig_ng2',0)){let ch=mergeItems('Nasi Goreng',[['Nasi Goreng Ayam','Ayam'],['Nasi Goreng Seafood','Seafood']]);
