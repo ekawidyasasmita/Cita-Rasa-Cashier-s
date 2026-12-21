@@ -283,7 +283,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='3.1.1';
+const APP_V='3.1.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -305,7 +305,7 @@ const SPEC=[
 ['Lobster','Seafood',750000,'kg','Merica|Mentega|Steam|Bakar|Saus Chili|Saus Tomat|Pedas Kering'],
 ['Udang','Seafood',250000,'kg','Merica|Mentega|Steam|Saus Chili|Saus Tomat|Steam Jahe|Tepung|Goreng Asam|Telur Asin (Tumis)'],
 ['Sotong','Seafood',35000,'porsi','Goreng Tepung|Goreng Asam|Mentega|Pedas|Saus Chili|Tomat|Telur Asin (Tumis)'],
-['Kapis','Seafood',80000,'porsi','Steam|Saus Chili|Saus Tomat'],
+['Kapis','Seafood',80000,'kg','Steam|Saus Chili|Saus Tomat'],
 ['Gong-Gong Steam','Seafood',60000,'porsi'],['Gong-Gong Kecap','Seafood',80000,'porsi'],['Gong-Gong Taucio','Seafood',80000,'porsi'],
 ['Kerapu Hitam','Ikan',340000,'kg',IKAN],['Kerapu Merah','Ikan',450000,'kg',IKAN],['Bawal','Ikan',250000,'kg',IKAN],['Kakap','Ikan',280000,'kg',IKAN],
 ['Kangkung','Sayuran',25000,'porsi','Terasi|Polos|Taucio'],['Kailen','Sayuran',35000,'porsi','Seafood|Polos'],['Cap Cay','Sayuran',35000,'porsi','Seafood|Polos'],['Toge','Sayuran',30000,'porsi','Ikan Asin|Polos|Seafood'],
@@ -332,6 +332,7 @@ function mergeItems(nama,pairs){const olds=pairs.map(([n])=>menu.find(m=>m.nama=
  const a=olds[0],i=menu.indexOf(a);menu=menu.filter(m=>!olds.includes(m));menu.splice(i,0,{id:a.id,nama,kat:a.kat,harga:a.harga,satuan:'porsi',masak:pairs.map(p=>p[1]),aktif:true,jenis:'satu'});return true}
 function mergePriced(nama,pairs){const olds=pairs.map(([n])=>menu.find(m=>m.nama===n));if(olds.some(x=>!x)||menu.some(m=>m.nama===nama))return false;
  const a=olds[0],i=menu.indexOf(a);menu=menu.filter(m=>!olds.includes(m));menu.splice(i,0,{id:a.id,nama,kat:a.kat,harga:Math.min(...olds.map(o=>o.harga)),satuan:'porsi',masak:pairs.map((p,k)=>p[1]+'='+olds[k].harga),aktif:true});return true}
+if(!load('kn_mig_kapis',0)){const k=menu.find(m=>m.nama==='Kapis');if(k&&k.satuan!=='kg'){k.satuan='kg';save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true)}save('kn_mig_kapis',1)}
 if(!load('kn_mig_grp',0)){let ch=false;
  [['Minuman Kaleng',['Teh Bunga (Kaleng)','Cincau (Kaleng)','Soya Kundur (Kaleng)','AW (Kaleng)','100 Plus (Kaleng)','Sarsi (Kaleng)']],['Minuman Botol',['Pokka (Botol)','Nii Green Tea (Botol)','Pocari Sweat (Botol)']]].forEach(([n,l])=>{
   if(mergePriced(n,l.map(x=>[x,x]))){menu.find(m=>m.nama===n).jenis='grup';ch=true}});
