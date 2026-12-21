@@ -1,6 +1,6 @@
 // Kasir Cita Rasa — service worker
 // Halaman utama: ambil versi terbaru dari internet dulu (maks 4 detik), kalau gagal/offline pakai simpanan.
-const C = 'kasir-cita-rasa-v6';
+const C = 'kasir-cita-rasa-v7';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))));
@@ -18,14 +18,14 @@ self.addEventListener('fetch', e => {
   }
   const isPage = req.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html');
   if (isPage) {
-    const net = fetch(u.pathname.endsWith('/') ? './index.html' : req, { cache: 'no-store' }).then(r => {
+    const net = fetch('./index.html?_=' + Date.now(), { cache: 'no-store' }).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put('./index.html', cp)); }
       return r;
     });
     const fallback = () => caches.match('./index.html');
     e.respondWith(Promise.race([
       net.catch(fallback),
-      new Promise(res => setTimeout(() => fallback().then(r => r && res(r)), 4000))
+      new Promise(res => setTimeout(() => fallback().then(r => r && res(r)), 7000))
     ]).then(r => r || net));
     return;
   }

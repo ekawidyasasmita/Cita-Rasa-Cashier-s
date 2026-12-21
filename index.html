@@ -234,7 +234,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.5.0';
+const APP_V='1.5.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -739,15 +739,17 @@ async function checkUpd(){
  if(!navigator.onLine||!/github\.io$|localhost/.test(location.hostname))return;
  try{swReg&&swReg.update()}catch(e){}
  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
-  if(j.v&&j.v!==APP_V){updPending=true;applyUpd()}}catch(e){}
+  if(j.v&&j.v!==APP_V){updTarget=j.v;updPending=true;applyUpd()}}catch(e){}
 }
-let updPending=false;
+let updPending=false,updTarget='';
 function applyUpd(){
  if(!updPending)return;
  const busy=!ov.hidden||document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
  if(busy){setTimeout(applyUpd,5000);return}
+ let tried='';try{tried=sessionStorage.getItem('kn_tried')||''}catch(e){}
+ if(tried===updTarget){$('#upd').hidden=false;$('#upd').textContent='Versi '+updTarget+' sedang disiapkan GitHub. Tarik layar ke bawah sebentar lagi.';updPending=false;return}
  $('#upd').hidden=false;$('#upd').textContent='Memperbarui aplikasi…';
- try{sessionStorage.setItem('kn_updview',view)}catch(e){}
+ try{sessionStorage.setItem('kn_updview',view);sessionStorage.setItem('kn_tried',updTarget)}catch(e){}
  setTimeout(()=>location.reload(),600);
 }
 {let y0=null,dy=0,sc=null;const ind=$('#ptr'),LIM=130;
