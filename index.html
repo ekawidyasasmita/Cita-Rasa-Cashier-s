@@ -251,7 +251,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
   <button data-v="bon" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Meja <span class="n" id="nbon" hidden></span></span></button>
   <button data-v="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8" cy="8" r="1.5"/></svg>Menu</button>
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat</button>
-  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Atur</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Pengaturan</button>
  </nav>
 </div>
 <div class="ov" id="ov" hidden><div class="md" id="md"></div></div>
@@ -259,7 +259,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.0.0';
+const APP_V='2.0.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -500,7 +500,7 @@ function payModal(){
    <div class="pre">${quick().map(x=>`<button data-q="${x}">${x===t?'Uang pas':fmt(x)}</button>`).join('')}</div>
    <div class="pad">${['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>
    <div class="chg${kem<0?' bad':''}"><span>${kem<0?'Kurang':'Kembalian'}</span><span>Rp ${fmt(Math.abs(kem))}</span></div>`
-  :met==='QRIS'?(set.qris?`<div class="qris"><img src="${set.qris}" alt="Kode QRIS"><p class="muted">Minta pelanggan scan, cek notifikasi masuk dulu.</p></div>`:`<p class="hint">Gambar QRIS belum dipasang. Bisa ditambah di menu Atur.</p>`)
+  :met==='QRIS'?(set.qris?`<div class="qris"><img src="${set.qris}" alt="Kode QRIS"><p class="muted">Minta pelanggan scan, cek notifikasi masuk dulu.</p></div>`:`<p class="hint">Gambar QRIS belum dipasang. Bisa ditambah di menu Pengaturan.</p>`)
   :`<p class="hint">Cek dulu transfer sudah masuk ke rekening, baru tekan Selesai.</p>`)+
   `<div class="row"><button class="btn ghost" id="pnp"${met==='Tunai'&&kem<0?' disabled':''}>Selesai</button><button class="btn pri" id="pok"${met==='Tunai'&&kem<0?' disabled':''}>Selesai &amp; cetak</button></div>`);
   md.onclick=e=>{
