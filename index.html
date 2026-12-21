@@ -278,7 +278,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.6.2';
+const APP_V='2.6.3';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -942,18 +942,18 @@ addEventListener('online',()=>{sync();syncMenu()});addEventListener('offline',re
 setInterval(()=>{sync();syncMenu()},60000);setTimeout(syncMenu,2500);
 
 /* ---------- Navigasi ---------- */
-const PIN_H='a83c34e3f548b7fda1746e4bdf3e77a2674de205e02f130ba5b59e2c707ce2ac';
+const PIN_H='85d6385b945c0d602103db39b0b654b2af93b5127938e26a959c123f0789b948';
 let unlockUntil=0;try{unlockUntil=+sessionStorage.getItem('kn_unl')||0}catch(e){}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function askPin(then){
  openM(mhead('Masukkan PIN')+`<form id="pf"><p class="hint">Bagian ini dikunci supaya harga dan pengaturan tidak berubah tanpa sengaja.</p>
- <input class="inp" id="pin" type="password" autocomplete="off" autocapitalize="none" placeholder="PIN" style="font-size:20px;min-height:56px;margin-bottom:8px">
+ <input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="font-size:20px;min-height:56px;margin-bottom:8px">
  <label class="tog" style="margin-bottom:10px"><input type="checkbox" id="pins"><span>Lihat PIN</span></label>
  <div id="perr" class="hint" style="color:#b3261e"></div>
  <button type="submit" class="btn pri" style="width:100%">Buka</button></form>`);
  const i=$('#pin');setTimeout(()=>i.focus(),50);
  $('#pins').onchange=e=>i.type=e.target.checked?'text':'password';
- $('#pf').onsubmit=async e=>{e.preventDefault();let ok=false;try{ok=(await sha(i.value.trim().toLowerCase()))===PIN_H}catch(err){ok=i.value.trim().toLowerCase()==='citarasa2001'}
+ $('#pf').onsubmit=async e=>{e.preventDefault();let ok=false;try{ok=(await sha(i.value.trim().toLowerCase()))===PIN_H}catch(err){ok=i.value.trim()==='2001'}
   if(!ok){$('#perr').textContent='PIN salah, coba lagi.';i.select();return}
   unlockUntil=Date.now()+15*60000;try{sessionStorage.setItem('kn_unl',unlockUntil)}catch(err){}closeM();then()};
 }
