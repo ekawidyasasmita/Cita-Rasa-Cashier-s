@@ -140,6 +140,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .disp{font-size:38px;font-weight:750;text-align:right;padding:8px 12px;background:var(--panel);border-radius:12px;margin-bottom:10px;font-variant-numeric:tabular-nums;min-height:66px}
 .disp small{font-size:18px;color:var(--mute);font-weight:600;margin-left:6px}
 .pre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pre button small{font-weight:500;color:var(--mute)}
 .pre button{flex:1 0 auto;min-height:46px;border-radius:10px;background:#e6efec;font-weight:700;padding:0 12px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .pad button{min-height:60px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:700}
@@ -205,7 +206,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.2.2';
+const APP_V='1.3.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -233,17 +234,18 @@ const SPEC=[
 ['Kangkung','Sayuran',25000,'porsi','Terasi|Polos|Taucio'],['Kailen','Sayuran',35000,'porsi','Seafood|Polos'],['Cap Cay','Sayuran',35000,'porsi','Seafood|Polos'],['Toge','Sayuran',30000,'porsi','Ikan Asin|Polos|Seafood'],
 ['Ayam Goreng Bawang Putih','Ayam',70000,'porsi'],
 ['Telur Dadar Polos','Telur',25000,'porsi'],['Telur Dadar Bawang','Telur',35000,'porsi'],['Telur Dadar Pareh','Telur',25000,'porsi'],['Telur Mata Sapi','Telur',25000,'porsi'],
-['Nasi Putih (Bakul)','Nasi & Mie',60000,'porsi'],['Nasi Goreng Ayam','Nasi & Mie',30000,'porsi'],['Nasi Goreng Seafood','Nasi & Mie',30000,'porsi'],['Indomie Goreng','Nasi & Mie',30000,'porsi'],['Indomie Rebus','Nasi & Mie',30000,'porsi'],
+['Nasi Putih','Nasi & Mie',60000,'porsi'],['Nasi Goreng Ayam','Nasi & Mie',30000,'porsi'],['Nasi Goreng Seafood','Nasi & Mie',30000,'porsi'],['Indomie Goreng','Nasi & Mie',30000,'porsi'],['Indomie Rebus','Nasi & Mie',30000,'porsi'],
 ...[['Kelapa Muda',20000],['Aqua 600ml',6000],['Aqua 1500ml',12000],['Sanford 600ml',3000],['Sanford 1500ml',6000],['Kopi O',7000],['Kopi Susu Panas',10000],['Kopi Susu Dingin',12000],['Kopi Hitam Dingin',10000],['Kopi Pahit (Tanpa Gula)',7000],['Teh O Panas',6000],['Teh Obeng',6000],['Teh Tawar Panas',6000],['Teh Tawar Dingin',6000],['Teh Susu Panas',8000],['Teh Susu Dingin',8000],['Susu Putih Panas',8000],['Susu Putih Dingin',8000],['Milo Panas',10000],['Milo Dingin',12000],['Teh Bunga (Kaleng)',8000],['Cincau (Kaleng)',8000],['Soya Kundur (Kaleng)',8000],['Cola-Cola (Kaleng)',10000],['Sprite (Kaleng)',10000],['Fanta (Kaleng)',10000],['AW (Kaleng)',10000],['100 Plus (Kaleng)',10000],['Sarsi (Kaleng)',10000],['Pokka (Botol)',10000],['Nii Green Tea (Botol)',10000],['Pocari Sweat (Botol)',10000],['Cola-Cola (Botol)',10000],['Sprite (Botol)',10000],['Fanta (Botol)',10000],['Jeruk Nipis / Manis',10000]].map(([n,h])=>[n,'Minuman',h,'porsi']),
 ...[['Heineken Kaleng',20000],['Carlsberg Kaleng',20000],['Bintang Kaleng',20000],['Heineken Botol',55000],['Carlsberg Botol',55000],['Bintang Botol',55000]].map(([n,h])=>[n,'Alkohol',h,'porsi'])
 ];
-const defMenu=()=>SPEC.map(([nama,kat,harga,satuan,m],i)=>({id:'m'+i,nama,kat,harga,satuan,masak:m?m.split('|'):[],aktif:true}));
+const NASI={jenis:'nasi',termos:[40000,60000],piring:6000};
+const defMenu=()=>SPEC.map(([nama,kat,harga,satuan,m],i)=>Object.assign({id:'m'+i,nama,kat,harga,satuan,masak:m?m.split('|'):[],aktif:true},nama==='Nasi Putih'?NASI:{}));
 const CATORDER=['Seafood','Ikan','Sayuran','Ayam','Telur','Nasi & Mie','Minuman','Alkohol'];
 
 /* ---------- State ---------- */
 const DEFSET={meja:12,judul:'NOTA MAKAN',slogan:'Segar dari laut, nikmat di meja',bawah:'Terima kasih',dev:'A',cetak:'rawbt',bulat:0,qris:'',url:'',auto:true};
 let menu=load('kn_menu',null)||defMenu();
-menu.forEach(m=>{if(m.nama==='Nasi Putih')m.nama='Nasi Putih (Bakul)'});
+menu.forEach(m=>{if(/^Nasi Putih( \(Bakul\))?$/.test(m.nama)&&!m.jenis){m.nama='Nasi Putih';Object.assign(m,NASI)}});
 let set=Object.assign({},DEFSET,load('kn_set',{}));
 let bills=load('kn_bills',[]);
 let curId=load('kn_cur',null);
@@ -284,6 +286,7 @@ $('#grid').onclick=e=>{
 };
 
 function tapItem(m){
+ if(m.jenis==='nasi')return nasi(m);
  if(m.masak.length)return pickStyle(m);
  if(m.satuan==='kg')return weigh(m,[]);
  addLine(m,[],1);
@@ -302,6 +305,23 @@ function pickStyle(m){
   };
  };
  draw();
+}
+function nasi(m){
+ const tm=m.termos||[40000,60000],pr=m.piring||6000;
+ openM(mhead('Nasi Putih')+`<p class="hint">Termos (Rp 5.000 per porsi)</p>
+ <div class="pre">${tm.map(h=>`<button data-tm="${h}">Rp ${fmt(h)}<br><small>${Math.round(h/5000)} porsi</small></button>`).join('')}<button data-tm="x">Harga lain</button></div>
+ <p class="hint" style="margin-top:14px">Per piring · Rp ${fmt(pr)}</p>
+ <div class="pre">${[1,2,3,4,5,6].map(n=>`<button data-pr="${n}">${n} piring</button>`).join('')}<button data-pr="x">Lainnya</button></div>`);
+ const termos=h=>addLine({...m,satuan:'porsi'},[],1,h);
+ const piring=n=>addLine({...m,nama:'Nasi Putih Piring',satuan:'porsi'},[],n,pr);
+ md.onclick=e=>{
+  const t=e.target.closest('[data-tm]');
+  if(t){closeM();if(t.dataset.tm!=='x')return termos(+t.dataset.tm);
+   return numpad({title:'Nasi Putih · harga termos',ok:'Tambah ke pesanan',fields:[{k:'h',label:'Harga',v:'',money:true}],onOk:o=>{if(o.h<=0){toast('Isi harganya');return false}termos(o.h)}})}
+  const p=e.target.closest('[data-pr]');
+  if(p){closeM();if(p.dataset.pr!=='x')return piring(+p.dataset.pr);
+   return numpad({title:'Nasi Putih Piring',ok:'Tambah ke pesanan',fields:[{k:'q',label:'Jumlah piring',v:'',unit:'piring'}],onOk:o=>{if(o.q<=0){toast('Isi jumlahnya');return false}piring(Math.round(o.q))}})}
+ };
 }
 const lineName=(m,sel)=>sel.length?m.nama+' '+sel.join('/'):m.nama;
 function addLine(m,sel,qn,harga){
@@ -548,6 +568,9 @@ function renderSet(){
  <label class="f"><span>Tulisan bawah nota (kosongkan kalau tidak perlu)</span><input class="inp" id="s-bawah" value="${esc(set.bawah)}"></label>
  <label class="f"><span>Cara cetak</span><select class="inp" id="s-cetak"><option value="rawbt"${set.cetak==='rawbt'?' selected':''}>Printer Bluetooth lewat aplikasi RawBT (disarankan)</option><option value="browser"${set.cetak==='browser'?' selected':''}>Cetak biasa dari browser</option></select></label>
  <button class="btn ghost" id="s-test" style="width:100%">Tes cetak</button>
+ <h3>Nasi Putih</h3>
+ <div class="row"><label class="f"><span>Pilihan harga termos (pisah koma)</span><input class="inp" id="s-termos" value="${esc((menu.find(m=>m.jenis==='nasi')?.termos||[40000,60000]).map(fmt).join(', '))}"></label>
+ <label class="f"><span>Harga per piring</span><input class="inp" id="s-piring" inputmode="numeric" value="${fmt(menu.find(m=>m.jenis==='nasi')?.piring||6000)}"></label></div>
  <h3>Harga per kg</h3>
  <label class="f"><span>Pembulatan harga timbang</span><select class="inp" id="s-bulat">${[[0,'Tidak dibulatkan'],[100,'Ke Rp 100 terdekat'],[500,'Ke Rp 500 terdekat'],[1000,'Ke Rp 1.000 terdekat']].map(([v,t])=>`<option value="${v}"${+set.bulat===v?' selected':''}>${t}</option>`).join('')}</select></label>
  <h3>QRIS</h3>
@@ -582,7 +605,7 @@ function renderSet(){
 const setp=$('#setpg');
 setp.addEventListener('change',e=>{
  const el=e.target,id=el.id;
- if(id==='s-meja'){set.meja=Math.min(60,Math.max(1,parseInt(el.value)||12));sv.set();toast('Tersimpan');return}
+ if(id==='s-termos'||id==='s-piring'){const n=menu.find(m=>m.jenis==='nasi');if(!n)return;if(id==='s-termos')n.termos=el.value.split(',').map(num).filter(x=>x>0);else n.piring=num(el.value);sv.menu();renderSet();toast('Tersimpan');return}
  if(['s-judul','s-slogan','s-bawah','s-cetak','s-bulat','s-dev','s-url'].includes(id)){set[id.slice(2)]=id==='s-dev'?(el.value.trim().toUpperCase()||'A'):el.value.trim();sv.set();if(id==='s-bulat')renderCart();if(id==='s-url')sync();toast('Tersimpan');return}
  if(id==='s-qris'&&el.files[0]){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,700/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);set.qris=c.toDataURL('image/jpeg',.85);sv.set();renderSet();toast('QRIS dipasang')};img.src=r.result};r.readAsDataURL(el.files[0]);return}
  if(id==='s-imp'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.menu)menu=d.menu;if(d.set)set=Object.assign({},DEFSET,d.set);if(d.tx){const ids=new Set(tx.map(t=>t.id));d.tx.forEach(t=>{if(!ids.has(t.id))tx.push(t)})}sv.menu();sv.set();sv.tx();renderAll();toast('Data dipulihkan')}catch(err){toast('File cadangan tidak valid')}};r.readAsText(el.files[0]);return}
