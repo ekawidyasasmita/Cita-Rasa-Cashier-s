@@ -187,6 +187,12 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .pre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .pre button small{font-weight:500;color:var(--mute)}
 .pre button{flex:1 0 auto;min-height:46px;border-radius:10px;background:#e6efec;font-weight:700;padding:0 12px}
+.qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.qgrid button{min-height:64px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:750}
+.qgrid button:active{background:#dfe9e5}
+.qrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:650}
+.step.big button{width:52px;height:52px;font-size:28px}
+.step.big span{min-width:40px;font-size:22px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .pad button{min-height:60px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:700}
 .pad button:active{background:#dfe9e5}
@@ -208,7 +214,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 #ptr.ready svg{transform:rotate(180deg)}
 #ptr.spin svg{animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:80;font-weight:600;max-width:90%;text-align:center}
+.toast{position:fixed;left:50%;top:calc(68px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:80;font-weight:600;max-width:90%;text-align:center}
 .toast[hidden]{display:none}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .quick button{min-height:48px;border-radius:10px;background:var(--panel);font-weight:650}
@@ -259,7 +265,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.1.0';
+const APP_V='2.2.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -355,19 +361,31 @@ function tapItem(m){
  if(m.jenis==='nasi')return nasi(m);
  if(m.masak.length)return pickStyle(m);
  if(m.satuan==='kg')return weigh(m,[]);
- addLine(m,[],1);
+ qtyPick(m);
+}
+function qtyPick(m){
+ openM(mhead(esc(m.nama)+` <span class="muted">Rp ${fmt(m.harga)}</span>`)+`<p class="hint">Berapa porsi?</p>
+ <div class="qgrid">${[1,2,3,4,5,6,7,8].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>
+ <button class="btn ghost" id="qx" style="width:100%">Lainnya</button>`);
+ md.onclick=e=>{
+  const b=e.target.closest('[data-n]');if(b){closeM();addLine(m,[],+b.dataset.n);return}
+  if(e.target.closest('#qx')){closeM();numpad({title:esc(m.nama),ok:'Tambah ke pesanan',fields:[{k:'q',label:'Jumlah',v:'',unit:'porsi'}],onOk:o=>{if(o.q<=0){toast('Isi jumlahnya');return false}addLine(m,[],Math.round(o.q))}})}
+ };
 }
 function pickStyle(m){
- let sel=[];
+ let sel=[],qn=1;const kg=m.satuan==='kg';
  const draw=()=>{
   openM(mhead(esc(m.nama)+` <span class="muted">Rp ${fmt(m.harga)}${m.satuan==='kg'?'/kg':''}</span>`)+
   `<p class="hint">Pilih masakan. Boleh 2 (dibagi dua), mis. Merica/Mentega.</p>
   <div class="styles">${m.masak.map(s=>`<button class="chip${sel.includes(s)?' on':''}" data-s="${esc(s)}">${sel.includes(s)&&sel.length>1?(sel.indexOf(s)+1)+'. ':''}${esc(s)}</button>`).join('')}</div>
-  <button class="btn pri" id="sok" style="width:100%"${sel.length?'':' disabled'}>${m.satuan==='kg'?'Lanjut: timbang':'Tambah ke pesanan'}${sel.length?' · '+esc(sel.join('/')):''}</button>`);
+  ${kg?'':`<div class="qrow"><span>Jumlah porsi</span><div class="step big"><button data-qm aria-label="Kurangi">−</button><span>${qn}</span><button data-qp aria-label="Tambah">+</button></div></div>`}
+  <button class="btn pri" id="sok" style="width:100%"${sel.length?'':' disabled'}>${kg?'Lanjut: timbang':'Tambah '+qn+' porsi'}${sel.length?' · '+esc(sel.join('/')):''}</button>`);
   md.onclick=e=>{
    const c=e.target.closest('[data-s]');
+   if(e.target.closest('[data-qp]')){qn++;draw();return}
+   if(e.target.closest('[data-qm]')){if(qn>1)qn--;draw();return}
    if(c){const s=c.dataset.s;if(sel.includes(s))sel=sel.filter(x=>x!==s);else{sel.push(s);if(sel.length>2)sel.shift()}draw();return}
-   if(e.target.closest('#sok')){const ss=sel.slice();closeM();if(m.satuan==='kg')weigh(m,ss);else addLine(m,ss,1)}
+   if(e.target.closest('#sok')){const ss=sel.slice();closeM();if(kg)weigh(m,ss);else addLine(m,ss,qn)}
   };
  };
  draw();
@@ -394,7 +412,7 @@ function addLine(m,sel,qn,harga){
  const b=cur(),nama=lineName(m,sel),h=harga??m.harga;
  const ex=m.satuan!=='kg'&&!m.nq&&b.items.find(l=>l.nama===nama&&l.harga===h&&l.sat!=='kg'&&(l.ut||'')===(m.ut||''));
  if(ex)ex.q+=qn;else b.items.push({k:uid(),id:m.id,nama,kat:m.kat,harga:h,sat:m.satuan,q:qn,ut:m.ut||'',nq:!!m.nq});
- sv.bills();renderCart();toast('+ '+nama+(m.satuan==='kg'?' '+fmtW(qn)+' kg':''));
+ sv.bills();renderCart();toast('+ '+nama+(m.satuan==='kg'?' '+fmtW(qn)+' kg':qn>1?' ×'+qn:''));
 }
 
 /* ---------- Numpad ---------- */
