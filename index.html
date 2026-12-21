@@ -289,7 +289,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='3.4.0';
+const APP_V='3.4.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -332,7 +332,7 @@ const defMenu=()=>defMenu0().map(m=>{addSaus(m);return m});
 const CATORDER=['Seafood','Ikan','Sayuran','Ayam','Telur','Nasi & Mie','Tambahan','Minuman','Alkohol'];
 
 /* ---------- State ---------- */
-const DEFSET={copies:3,meja:12,judul:'NOTA MAKAN',slogan:'Segar dari laut, nikmat di meja',bawah:'Terima kasih',dev:'A',cetak:'rawbt',bulat:0,qris:'',url:'',auto:true};
+const DEFSET={copies:2,meja:12,judul:'NOTA MAKAN',slogan:'Segar dari laut, nikmat di meja',bawah:'Terima kasih',dev:'A',cetak:'rawbt',bulat:0,qris:'',url:'',auto:true};
 let menu=load('kn_menu',null)||defMenu();
 if(!load('kn_mig_steam',0)){menu.forEach(m=>{if(/^Indomie/.test(m.nama))return;m.nama=m.nama.replace(/\bRebus\b/g,'Steam');m.masak=[...new Set(m.masak.map(x=>x.replace(/\bRebus\b/g,'Steam')))]});save('kn_menu',menu);save('kn_mig_steam',1)}
 if(!load('kn_mig_tamb',0)){const d=defMenu();['Kerupuk','Opak-Opak','Ice Cream'].forEach(n=>{if(!menu.some(m=>m.nama===n)){const x=d.find(m=>m.nama===n);x.id='t'+uid();menu.push(x)}});save('kn_menu',menu);save('kn_mig_tamb',1)}
@@ -365,7 +365,8 @@ if(!load('kn_mig_ng2',0)){let ch=mergeItems('Nasi Goreng',[['Nasi Goreng Ayam','
  if(ch){save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true)}save('kn_mig_ng2',1)}
 menu.forEach(m=>{if(/^Nasi Putih( \(Bakul\))?$/.test(m.nama)&&!m.jenis){m.nama='Nasi Putih';Object.assign(m,NASI)}});
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzaRhYn1MNAMTEpjHorJvm6KAW9ZNGPsRIN4FAT1Mp39z_15NY1afm_pscgT4Fzq8KkDw/exec';
-let set=Object.assign({},DEFSET,load('kn_set',{}));set.url=SHEET_URL;
+let set=Object.assign({},DEFSET,load('kn_set',{}));
+if(!load('kn_mig_cp2',0)){if(+set.copies===3){set.copies=2;save('kn_set',set)}save('kn_mig_cp2',1)}set.url=SHEET_URL;
 let bills=load('kn_bills',[]);
 let curId=load('kn_cur',null);
 let tx=load('kn_tx',[]);
