@@ -265,7 +265,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.2.0';
+const APP_V='2.3.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -320,7 +320,7 @@ const cur=()=>{let b=bills.find(b=>b.id===curId);if(!b){b={id:uid(),label:'',ite
 const roundTo=(v,r)=>r?Math.round(v/r)*r:Math.round(v);
 const lineTot=l=>l.sat==='kg'?roundTo(l.harga*l.q,+set.bulat):Math.round(l.harga*l.q);
 const billTot=b=>b.items.reduce((s,l)=>s+lineTot(l),0);
-const qtyTxt=l=>l.sat==='kg'?fmtW(l.q)+' kg':l.ut?l.q+' '+l.ut:l.q+'x';
+const qtyTxt=l=>l.sat==='kg'?fmtW(l.q)+' kg':l.q+'x';
 
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
@@ -394,7 +394,7 @@ function nasi(m){
  const hp=m.porsi||5000,pr=m.piring||6000;
  const termos=n=>addLine({...m,satuan:'porsi',ut:'termos'},[],1,n*hp);
  const piring=n=>addLine({...m,nama:'Nasi Putih Piring',satuan:'porsi'},[],n,pr);
- openM(mhead('Nasi Putih')+`<p class="hint">Termos · ketik jumlah nasi (Rp ${fmt(hp)} per nasi). Di nota tertulis 1 termos.</p>
+ openM(mhead('Nasi Putih')+`<p class="hint">Termos · ketik jumlah nasi (Rp ${fmt(hp)} per nasi). </p>
  <div class="pre">${[8,10,12,15].map(n=>`<button data-tm="${n}">${n} nasi<br><small>Rp ${fmt(n*hp)}</small></button>`).join('')}<button data-tm="x">Ketik jumlah</button></div>
  <p class="hint" style="margin-top:14px">Per piring · Rp ${fmt(pr)}</p>
  <div class="pre">${[1,2,3,4,5,6].map(n=>`<button data-pr="${n}">${n} piring</button>`).join('')}<button data-pr="x">Lainnya</button></div>`);
@@ -553,7 +553,7 @@ function notaData(b,T){
  L.push(lr('No: '+(T?T.no:'-'),dmy(T?T.tgl:today())+' '+(T?T.jam:nowT())));
  const lab=T?T.label:b.label;if(lab)L.push(...wrap('Meja/Nama: '+lab));
  L.push(HR);
- items.forEach(i=>{if(i.nq){const w=wrap(i.nama,W-12);w.slice(0,-1).forEach(x=>L.push(x));L.push(lr(w[w.length-1],fmt(i.sub)));return}L.push(...wrap(i.nama));L.push(lr(' '+(i.sat==='kg'?fmtW(i.q)+'kg':i.ut?i.q+' '+i.ut:i.q)+' x '+fmt(i.harga),fmt(i.sub)))});
+ items.forEach(i=>{if(i.nq){const w=wrap(i.nama,W-12);w.slice(0,-1).forEach(x=>L.push(x));L.push(lr(w[w.length-1],fmt(i.sub)));return}L.push(...wrap(i.nama));L.push(lr(' '+(i.sat==='kg'?fmtW(i.q)+'kg':i.q)+' x '+fmt(i.harga),fmt(i.sub)))});
  L.push(HR);
  const tot=T?T.total:billTot(b);
  L.push(lr('TOTAL','Rp '+fmt(tot)));
@@ -676,7 +676,7 @@ $('#bonpg').onclick=e=>{
 
 /* ---------- Riwayat ---------- */
 function renderHist(){
- const list=tx.filter(t=>t.tgl===histDate).sort((a,b)=>b.jam.localeCompare(a.jam)||b.no.localeCompare(a.no));
+ const list=tx.filter(t=>t.tgl===histDate&&!t.hidden).sort((a,b)=>b.jam.localeCompare(a.jam)||b.no.localeCompare(a.no));
  const ok=list.filter(t=>t.status!=='BATAL');
  const by=m=>ok.filter(t=>t.metode===m).reduce((s,t)=>s+t.total,0);
  const pend=tx.filter(t=>!t.synced).length;
@@ -686,12 +686,24 @@ function renderHist(){
  <div><span class="muted">Tunai</span><b>Rp ${fmt(by('Tunai'))}</b></div><div><span class="muted">Transfer</span><b>Rp ${fmt(by('Transfer'))}</b></div><div><span class="muted">QRIS</span><b>Rp ${fmt(by('QRIS'))}</b></div></div>
  ${set.url?`<p class="muted">${pend?pend+' nota belum terkirim ke Google Sheets. Akan dikirim otomatis saat ada internet.':'Semua nota sudah terkirim ke Google Sheets.'}</p>`:''}
  ${list.length?list.map(t=>`<div class="card"><button class="bl" data-t="${t.id}"><span><b>${esc(t.no)}</b> <span class="muted">${t.jam}</span> ${t.status==='BATAL'?'<span class="tag void">Batal</span>':''}<br><span class="muted">${t.label?esc(t.label)+' · ':''}${t.metode}${set.url&&!t.synced?' · belum terkirim':''}</span></span><span class="r"><b>Rp ${fmt(t.total)}</b></span></button></div>`).join(''):'<div class="empty">Belum ada transaksi di tanggal ini.</div>'}`;
+ $('#histpg').insertAdjacentHTML('beforeend',tx.some(t=>!t.hidden)?`<button class="btn red" id="hall" style="width:100%;margin-top:22px">Hapus semua riwayat</button><p class="muted" style="text-align:center">Untuk membersihkan data tes. Nomor nota mulai lagi dari 001.</p>`:'');
 }
 $('#histpg').onchange=e=>{if(e.target.id==='hd'){histDate=e.target.value||today();renderHist()}};
+function delTx(list){
+ const ids=new Set(list.map(t=>t.id));
+ tx=tx.filter(t=>!ids.has(t.id)||t.synced||t.hidden);
+ tx.forEach(t=>{if(ids.has(t.id)&&(t.synced||t.hidden)){t.status='BATAL';t.hidden=true;t.synced=false}});
+ sv.tx();sync();
+}
 $('#histpg').onclick=e=>{
+ const ha=e.target.closest('#hall');
+ if(ha){if(!ha.dataset.c){ha.dataset.c=1;ha.textContent='Ketuk sekali lagi: hapus SEMUA riwayat';setTimeout(()=>{if(ha.isConnected){delete ha.dataset.c;ha.textContent='Hapus semua riwayat'}},4000);return}
+  delTx(tx.filter(t=>!t.hidden));save('kn_seq',{d:'',n:0});renderHist();toast('Semua riwayat dihapus');return}
  const b=e.target.closest('[data-t]');if(!b)return;const T=tx.find(t=>t.id===b.dataset.t);if(!T)return;
  const n=notaData(null,T);
- showNota(n,'Nota '+esc(T.no),T.status!=='BATAL'?`<div id="vz"><button class="btn red" id="vd" style="width:100%;margin-bottom:10px">Batalkan transaksi</button></div>`:'');
+ showNota(n,'Nota '+esc(T.no),`<div id="vz"><div class="row" style="margin-bottom:10px">${T.status!=='BATAL'?'<button class="btn red" id="vd">Batalkan</button>':''}<button class="btn red" id="vh">Hapus nota</button></div></div>`);
+ $('#vh').onclick=()=>{$('#vz').innerHTML=`<p class="hint">Hapus nota ${esc(T.no)} dari riwayat? Nota hilang dari aplikasi${T.synced?' dan ditandai BATAL di Google Sheet supaya tidak masuk laporan':''}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="hn">Tidak</button><button class="btn red" id="hy">Ya, hapus</button></div>`;
+  $('#hn').onclick=()=>closeM();$('#hy').onclick=()=>{delTx([T]);closeM();renderHist();toast('Nota '+T.no+' dihapus')}};
  const vd=$('#vd');if(vd)vd.onclick=()=>{$('#vz').innerHTML=`<p class="hint">Yakin batalkan nota ${esc(T.no)}? Nota tetap tersimpan dengan tanda Batal dan tidak dihitung di total.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="vn">Tidak</button><button class="btn red" id="vy">Ya, batalkan</button></div>`;
   $('#vn').onclick=()=>closeM();$('#vy').onclick=()=>{T.status='BATAL';T.synced=false;sv.tx();closeM();renderHist();sync();toast('Nota '+T.no+' dibatalkan')}};
 };
@@ -832,7 +844,7 @@ async function sync(manual){
  if(!navigator.onLine){if(manual)toast('Tidak ada internet');return}
  syncing=true;renderSync();
  try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify({action:'tx',data:pend.map(({synced,...t})=>t)})});const j=await r.json();
-  conn=!!j.ok;if(j.ok){const ids=new Set(j.ids);tx.forEach(t=>{if(ids.has(t.id))t.synced=true});sv.tx();if(manual)toast(ids.size+' nota terkirim')}}
+  conn=!!j.ok;if(j.ok){const ids=new Set(j.ids);tx.forEach(t=>{if(ids.has(t.id))t.synced=true});tx=tx.filter(t=>!(t.hidden&&t.synced));sv.tx();if(manual)toast(ids.size+' nota terkirim')}}
  catch(e){if(manual)toast('Gagal kirim, dicoba lagi nanti')}
  syncing=false;renderSync();renderStat();if(view==='hist')renderHist();
 }
