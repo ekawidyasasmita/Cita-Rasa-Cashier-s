@@ -283,7 +283,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='3.1.0';
+const APP_V='3.1.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -399,7 +399,7 @@ function renderGrid(){
  const qq=q.trim().toLowerCase();
  const list=menu.filter(m=>m.aktif&&(qq?(m.nama+' '+m.masak.join(' ')).toLowerCase().includes(qq):m.kat===cat));
  const card=m=>{if(isPriced(m)){const hs=m.masak.map(x=>vp(x).h);return `<button class="it" data-id="${m.id}"><b>${esc(m.nama)}</b><span>${esc(m.masak.map(vName).join(' / '))}<br>Rp ${fmt(Math.min(...hs))}${Math.max(...hs)>Math.min(...hs)?' – '+fmt(Math.max(...hs)):''}</span></button>`}
-  return `<button class="it" data-id="${m.id}"><b>${esc(m.nama)}</b><span>${m.jenis==='bebas'?'Harga diketik':'Rp '+fmt(m.harga)}${m.satuan==='kg'?' <em>/kg</em>':''}${m.masak.length?' · '+m.masak.length+' masakan':''}</span></button>`};
+  return `<button class="it" data-id="${m.id}"><b>${esc(m.nama)}</b><span>${m.jenis==='bebas'?'Harga diketik':'Rp '+fmt(m.harga)}${m.satuan==='kg'?' <em>/kg</em>':''}${m.masak.length?' · '+(m.masak.length<=3?m.masak.join(' / '):m.masak.length+' masakan'):''}</span></button>`};
  $('#grid').innerHTML=(list.length?`<div class="grid">${list.map(card).join('')}`:'<div class="empty">Menu tidak ditemukan.</div><div class="grid">')+`<button class="it man" id="manual"><b>+ Item lain</b><span>Ketik nama &amp; harga</span></button></div>`;
 }
 $('#cats').onclick=e=>{
@@ -859,8 +859,8 @@ function renderMenuEd(){
  const cs=allCats();if(meCat&&!cs.includes(meCat))meCat='';
  const qq=meQ.trim().toLowerCase();
  const list=menu.filter(m=>(qq?m.nama.toLowerCase().includes(qq):(!meCat||m.kat===meCat)));
- const row=m=>{const sub=m.jenis==='bebas'?'Harga diketik saat pesan':m.jenis==='nasi'?`Termos Rp ${fmt(m.porsi||5000)}/nasi · piring Rp ${fmt(m.piring||6000)}`:[m.satuan==='kg'?'Per kg':'Per porsi',m.masak.length?m.masak.length+' masakan':''].filter(Boolean).join(' · ');
-  return `<button class="mi${m.aktif?'':' off'}" data-mid="${m.id}"><span class="mn"><b>${esc(m.nama)}</b><small>${sub}${m.aktif?'':' · disembunyikan'}</small></span><span class="mp">${m.jenis==='bebas'?'—':'Rp '+fmt(m.harga)}${m.satuan==='kg'?'<small>/kg</small>':''}</span></button>`};
+ const row=m=>{const sub=m.jenis==='bebas'?'Harga diketik saat pesan':m.jenis==='nasi'?`Termos Rp ${fmt(m.porsi||5000)}/nasi · piring Rp ${fmt(m.piring||6000)}`:isPriced(m)?m.masak.map(x=>chipL(m,x)).join(' / '):[m.satuan==='kg'?'Per kg':'Per porsi',m.masak.length?(m.masak.length>3?m.masak.slice(0,3).join(', ')+' +'+(m.masak.length-3):m.masak.join(', ')):''].filter(Boolean).join(' · ');
+  return `<button class="mi${m.aktif?'':' off'}" data-mid="${m.id}"><span class="mn"><b>${esc(m.nama)}</b><small>${sub}${m.aktif?'':' · disembunyikan'}</small></span><span class="mp">${m.jenis==='bebas'?'—':isPriced(m)?(()=>{const h=m.masak.map(x=>vp(x).h),a=Math.min(...h),z=Math.max(...h);return 'Rp '+fmt(a)+(z>a?' – '+fmt(z):'')})():'Rp '+fmt(m.harga)}${m.satuan==='kg'?'<small>/kg</small>':''}</span></button>`};
  const groups=(meCat&&!qq?[meCat]:cs).map(c=>{const it=list.filter(m=>m.kat===c);return it.length?`<div class="grp">${esc(c)}</div><div class="mgrp">${it.map(row).join('')}</div>`:''}).join('');
  $('#setpg').innerHTML=`<h2>Menu &amp; harga</h2>
  <input class="search" id="me-q" type="search" placeholder="Cari menu…" value="${esc(meQ)}" autocomplete="off" style="margin-bottom:10px">
@@ -908,11 +908,11 @@ function editItem(id){
   <div class="f"><span class="lb">Dijual</span><div class="seg seg3"><button data-sat="porsi" class="${m.satuan!=='kg'&&m.jenis!=='bebas'?'on':''}">Per porsi</button><button data-sat="kg" class="${m.satuan==='kg'?'on':''}">Per kg</button><button data-sat="bebas" class="${m.jenis==='bebas'?'on':''}">Harga diketik</button></div></div>`}
   ${(()=>{const cs=allCats(),known=cs.includes(m.kat)&&!newKat;return `<label class="f"><span>Kategori</span><select class="inp sel" id="e-kats">${cs.map(c=>`<option value="${esc(c)}"${known&&c===m.kat?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new"${known?'':' selected'}>+ Kategori baru (ketik)…</option></select></label>
   ${known?'':`<label class="f"><span>Nama kategori baru</span><input class="inp" id="e-kat" value="${esc(cs.includes(m.kat)?'':m.kat)}" placeholder="mis. Dessert"></label>`}`})()}
-  ${nasi||m.jenis==='bebas'?'':`<div class="f"><span class="lb">Pilihan masakan <small class="muted">(kosongkan kalau tidak ada)</small></span>
+  ${nasi||m.jenis==='bebas'?'':`<div class="f"><span class="lb">Pilihan (masakan / ukuran / rasa) <small class="muted">(kosongkan kalau tidak ada)</small></span>
    <div class="styles" style="margin-bottom:8px">${m.masak.map((x,i)=>`<span class="chip on mc">${esc(vName(x))}${vp(x)?' · Rp '+fmt(vp(x).h):''}<button data-rm="${i}" aria-label="Hapus">×</button></span>`).join('')||'<span class="muted">Belum ada</span>'}</div>
    <div class="row" style="margin-bottom:6px"><input class="inp" id="e-mk" placeholder="mis. Saus Padang" style="flex:2"><input class="inp" id="e-mkh" inputmode="numeric" placeholder="Harga (opsional)" style="flex:1.4"></div>
    <button class="btn ghost" id="e-mka" style="width:100%;margin-bottom:6px">+ Tambah pilihan</button>
-   <label class="tog"><input type="checkbox" id="e-one"${m.jenis==='satu'||m.jenis==='grup'?' checked':''}><span>Hanya boleh pilih 1 masakan</span></label>
+   <label class="tog"><input type="checkbox" id="e-one"${m.jenis==='satu'||m.jenis==='grup'?' checked':''}><span>Hanya boleh pilih 1</span></label>
    <label class="tog"><input type="checkbox" id="e-grp"${m.jenis==='grup'?' checked':''}><span>Di nota tulis nama pilihannya saja (mis. Cincau (Kaleng))</span></label></div>`}
   <label class="tog"><input type="checkbox" id="e-aktif"${m.aktif?' checked':''}><span>Tampilkan di kasir</span></label>
   <div class="row" style="margin-top:14px">${old&&!nasi?'<button class="btn red" id="e-del">Hapus</button>':''}<button class="btn pri" id="e-ok">Simpan</button></div>`);
