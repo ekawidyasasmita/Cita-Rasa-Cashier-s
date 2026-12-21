@@ -205,7 +205,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.2.1';
+const APP_V='1.2.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -498,7 +498,7 @@ function renderBon(){
  const list=bills.filter(b=>b.items.length).sort((a,b)=>nm(a.label)-nm(b.label)||a.t-b.t);
  const box=b=>{const n=nm(b.label);return `<button class="tb busy${b.id===curId?' now':''}" data-b="${b.id}">${n<999?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span></button>`};
  $('#bonpg').innerHTML=`<h2>Meja</h2><p class="muted" style="margin-top:-8px">${list.length?list.length+' meja belum bayar. Ketuk meja untuk tambah pesanan atau bayar.':'Belum ada tamu. Tekan + untuk meja baru.'}</p>
- <div class="tables">${list.map(box).join('')}<button class="tb add" id="addt"><b>+</b><span>Meja baru</span></button></div>`;
+ <div class="tables">${list.map(box).join('')}<button class="tb add" id="addt"><b>+</b><span>Meja baru</span></button><button class="tb add" id="addb"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#0f4c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Bungkus</span></button></div>`;
 }
 function addTable(){
  openM(mhead('Meja baru')+`<form id="tf"><label class="f"><span>Nomor atau nama meja</span><input class="inp" id="tl" autocomplete="off" placeholder="mis. 5, Teras, atau Pak Budi" style="font-size:20px;min-height:56px"></label>
@@ -506,11 +506,14 @@ function addTable(){
  const inp=$('#tl');setTimeout(()=>inp.focus(),50);
  $('#tf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){toast('Isi nomor atau nama meja');inp.focus();return}
   if(/^\d+$/.test(l))l='Meja '+l;closeM();pickTable(l)};
- $('#tbk').onclick=()=>{const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));let i=1;while(used.has('Bungkus '+i))i++;closeM();pickTable('Bungkus '+i)};
+ $('#tbk').onclick=()=>{closeM();newBungkus()};
+}
+function newBungkus(){const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));let i=1;while(used.has('Bungkus '+i))i++;pickTable('Bungkus '+i);
 }
 $('#bonpg').onclick=e=>{
  const b=e.target.closest('[data-b]');if(b){const x=bills.find(y=>y.id===b.dataset.b);if(x)openBill(x);return}
  if(e.target.closest('#addt'))addTable();
+ if(e.target.closest('#addb'))newBungkus();
 };
 
 /* ---------- Riwayat ---------- */
