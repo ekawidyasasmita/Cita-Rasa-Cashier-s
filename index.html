@@ -234,7 +234,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.5.1';
+const APP_V='1.5.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -250,14 +250,14 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast(
 /* ---------- Menu awal (dari Menu_KasirPintar_v3) ---------- */
 const IKAN='Asam Pedas|Steam Jahe|Steam Hongkong|Yucam|Bakar|Saus Chili|Saus Tomat|Cioceng (Kecap)';
 const SPEC=[
-['Hevo','Seafood',350000,'kg','Merica|Mentega|Pedas|Rebus|Steam Jahe|Saus Chili|Saus Tomat'],
+['Hevo','Seafood',350000,'kg','Merica|Mentega|Pedas|Steam|Steam Jahe|Saus Chili|Saus Tomat'],
 ['Kepiting','Seafood',350000,'kg','Merica|Mentega|Steam|Asam Pedas|Pedas Kering|Saus Chili|Saus Tomat'],
 ['Ranjungan','Seafood',200000,'kg','Merica|Saus Chili|Saus Tomat|Asam Pedas|Mentega|Pedas Kering'],
 ['Lobster','Seafood',750000,'kg','Merica|Mentega|Steam|Bakar|Saus Chili|Saus Tomat|Pedas Kering'],
-['Udang','Seafood',250000,'kg','Merica|Mentega|Rebus|Saus Chili|Saus Tomat|Steam Jahe|Tepung|Goreng Asam|Telur Asin (Tumis)'],
+['Udang','Seafood',250000,'kg','Merica|Mentega|Steam|Saus Chili|Saus Tomat|Steam Jahe|Tepung|Goreng Asam|Telur Asin (Tumis)'],
 ['Sotong','Seafood',35000,'porsi','Goreng Tepung|Goreng Asam|Mentega|Pedas|Saus Chili|Tomat|Telur Asin (Tumis)'],
 ['Kapis','Seafood',80000,'porsi','Steam|Saus Chili|Saus Tomat'],
-['Gong-Gong Rebus','Seafood',60000,'porsi'],['Gong-Gong Kecap','Seafood',80000,'porsi'],['Gong-Gong Taucio','Seafood',80000,'porsi'],
+['Gong-Gong Steam','Seafood',60000,'porsi'],['Gong-Gong Kecap','Seafood',80000,'porsi'],['Gong-Gong Taucio','Seafood',80000,'porsi'],
 ['Kerapu Hitam','Ikan',340000,'kg',IKAN],['Kerapu Merah','Ikan',450000,'kg',IKAN],['Bawal','Ikan',250000,'kg',IKAN],['Kakap','Ikan',280000,'kg',IKAN],
 ['Kangkung','Sayuran',25000,'porsi','Terasi|Polos|Taucio'],['Kailen','Sayuran',35000,'porsi','Seafood|Polos'],['Cap Cay','Sayuran',35000,'porsi','Seafood|Polos'],['Toge','Sayuran',30000,'porsi','Ikan Asin|Polos|Seafood'],
 ['Ayam Goreng Bawang Putih','Ayam',70000,'porsi'],
@@ -273,6 +273,7 @@ const CATORDER=['Seafood','Ikan','Sayuran','Ayam','Telur','Nasi & Mie','Minuman'
 /* ---------- State ---------- */
 const DEFSET={meja:12,judul:'NOTA MAKAN',slogan:'Segar dari laut, nikmat di meja',bawah:'Terima kasih',dev:'A',cetak:'rawbt',bulat:0,qris:'',url:'',auto:true};
 let menu=load('kn_menu',null)||defMenu();
+if(!load('kn_mig_steam',0)){menu.forEach(m=>{if(/^Indomie/.test(m.nama))return;m.nama=m.nama.replace(/\bRebus\b/g,'Steam');m.masak=[...new Set(m.masak.map(x=>x.replace(/\bRebus\b/g,'Steam')))]});save('kn_menu',menu);save('kn_mig_steam',1)}
 menu.forEach(m=>{if(/^Nasi Putih( \(Bakul\))?$/.test(m.nama)&&!m.jenis){m.nama='Nasi Putih';Object.assign(m,NASI)}});
 let set=Object.assign({},DEFSET,load('kn_set',{}));
 let bills=load('kn_bills',[]);
