@@ -24,6 +24,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 header{background:var(--sea);color:#fff;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px;display:flex;align-items:center;gap:10px;flex:none}
 header h1{font-size:19px;margin:0;font-weight:750;flex:none;letter-spacing:-.01em}
 .billbtn{flex:1;text-align:left;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 12px;min-height:44px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.billbtn .bk{display:none;font-size:22px;font-weight:700;line-height:1}
+body.inkasir .billbtn .bk{display:inline}
+body:not(.inkasir) .billbtn{visibility:hidden}
 .billbtn small{opacity:.75;margin-right:6px}
 .sync{flex:none;font-size:13px;display:flex;align-items:center;gap:6px;color:#fff;min-height:44px}
 .dot{width:11px;height:11px;border-radius:50%;background:#9fb3b8;flex:none}
@@ -217,7 +220,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 <div class="app">
  <header class="gut">
   <h1>Cita Rasa</h1>
-  <button class="billbtn" id="billbtn"><small>Bon</small><span id="billlbl">-</span></button>
+  <button class="billbtn" id="billbtn"><span class="bk">‹ </span><span id="billlbl">-</span></button>
   <div class="sync" id="sync"><span class="dot" id="dot"></span><span id="synctx">Offline</span></div>
  </header>
  <div class="upd" id="upd" hidden>Memperbarui aplikasi…</div>
@@ -246,7 +249,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
  </main>
  <nav id="nav">
   <button data-v="bon" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Meja <span class="n" id="nbon" hidden></span></span></button>
-  <button data-v="kasir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>Kasir</button>
+  <button data-v="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-8-8V4h8z"/><circle cx="8" cy="8" r="1.5"/></svg>Menu</button>
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Atur</button>
  </nav>
@@ -256,7 +259,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.9.0';
+const APP_V='2.0.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -446,7 +449,7 @@ function manualItem(){
 /* ---------- Kasir: cart ---------- */
 function renderCart(){
  const b=cur(),t=billTot(b),n=b.items.length;
- $('#billlbl').textContent=b.label||'Pilih meja';
+ $('#billlbl').textContent=b.label||'Daftar meja';
  $('#carth').textContent='Pesanan'+(b.label?' · '+b.label:'');
  $('#lines').innerHTML=n?b.items.map(l=>`<div class="ln" data-k="${l.k}">
   <button class="nm" data-e>${esc(l.nama)}<div class="sub">${l.nq?'Ketuk untuk ubah harga':qtyTxt(l)+' × Rp '+fmt(l.harga)+(l.sat==='kg'?'/kg':'')}</div></button>
@@ -679,7 +682,7 @@ let setSub='',meCat='',meQ='',meOpen=new Set(),ddM=false;
 function renderSet(){
  if(setSub==='menu')return renderMenuEd();
  $('#setpg').innerHTML=`<h2>Pengaturan</h2>
- <button class="card bl" id="s-menu" style="border:0"><span><b>Menu &amp; harga</b><br><span class="muted">${menu.length} menu · ubah harga, tambah atau sembunyikan menu</span></span><span class="r" style="font-size:26px;color:var(--sea)">›</span></button>
+
  <h3>Nota</h3>
  <label class="f"><span>Judul nota</span><input class="inp" id="s-judul" value="${esc(set.judul)}"></label>
  <label class="f"><span>Slogan (di bawah judul, kosongkan kalau tidak perlu)</span><input class="inp" id="s-slogan" value="${esc(set.slogan)}"></label>
@@ -710,7 +713,7 @@ function renderMenuEd(){
  const row=m=>{const sub=m.jenis==='bebas'?'Harga diketik saat pesan':m.jenis==='nasi'?`Termos Rp ${fmt(m.porsi||5000)}/nasi · piring Rp ${fmt(m.piring||6000)}`:[m.satuan==='kg'?'Per kg':'Per porsi',m.masak.length?m.masak.length+' masakan':''].filter(Boolean).join(' · ');
   return `<button class="mi${m.aktif?'':' off'}" data-mid="${m.id}"><span class="mn"><b>${esc(m.nama)}</b><small>${sub}${m.aktif?'':' · disembunyikan'}</small></span><span class="mp">${m.jenis==='bebas'?'—':'Rp '+fmt(m.harga)}${m.satuan==='kg'?'<small>/kg</small>':''}</span></button>`};
  const groups=(meCat&&!qq?[meCat]:cs).map(c=>{const it=list.filter(m=>m.kat===c);return it.length?`<div class="grp">${esc(c)}</div><div class="mgrp">${it.map(row).join('')}</div>`:''}).join('');
- $('#setpg').innerHTML=`<div class="subh"><button class="x" id="me-back" aria-label="Kembali">‹</button><h2>Menu &amp; harga</h2></div>
+ $('#setpg').innerHTML=`<h2>Menu &amp; harga</h2>
  <input class="search" id="me-q" type="search" placeholder="Cari menu…" value="${esc(meQ)}" autocomplete="off" style="margin-bottom:10px">
  <div id="me-dd" style="margin-bottom:6px">${ddHTML('Kategori',qq?'Hasil cari':(meCat||'Semua'),[{v:'',t:'Semua',n:menu.length,cur:meCat}].concat(cs.map(c=>({v:c,t:c,n:menu.filter(m=>m.kat===c).length,cur:meCat}))),ddM,'m')}</div>
  <div id="me-list">${groups||'<div class="empty">Menu tidak ditemukan.</div>'}</div>
@@ -811,8 +814,10 @@ addEventListener('online',()=>sync());addEventListener('offline',renderSync);
 setInterval(()=>sync(),60000);
 
 /* ---------- Navigasi ---------- */
-function go(v){view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('act',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- if(v==='bon')renderBon();if(v==='hist')renderHist();if(v==='set'){setSub='';renderSet()}}
+function go(v){view=v;const sec=v==='menu'?'set':v,tab=v==='kasir'?'bon':v;
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('act',s.id==='v-'+sec));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
+ document.body.classList.toggle('inkasir',v==='kasir');
+ if(v==='bon')renderBon();if(v==='hist')renderHist();if(v==='set'){setSub='';renderSet()}if(v==='menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0}}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
 function renderAll(){renderCats();renderGrid();renderCart();renderSync();if(view==='bon')renderBon()}
 renderAll();sync();
