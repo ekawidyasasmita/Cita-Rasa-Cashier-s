@@ -278,7 +278,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.6.1';
+const APP_V='2.6.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -321,7 +321,6 @@ let menu=load('kn_menu',null)||defMenu();
 if(!load('kn_mig_steam',0)){menu.forEach(m=>{if(/^Indomie/.test(m.nama))return;m.nama=m.nama.replace(/\bRebus\b/g,'Steam');m.masak=[...new Set(m.masak.map(x=>x.replace(/\bRebus\b/g,'Steam')))]});save('kn_menu',menu);save('kn_mig_steam',1)}
 if(!load('kn_mig_tamb',0)){const d=defMenu();['Kerupuk','Opak-Opak','Ice Cream'].forEach(n=>{if(!menu.some(m=>m.nama===n)){const x=d.find(m=>m.nama===n);x.id='t'+uid();menu.push(x)}});save('kn_menu',menu);save('kn_mig_tamb',1)}
 menu.forEach(m=>{if(/^Nasi Putih( \(Bakul\))?$/.test(m.nama)&&!m.jenis){m.nama='Nasi Putih';Object.assign(m,NASI)}});
-if(!load('kn_devid',''))save('kn_devid','HP-'+Math.random().toString(36).slice(2,6).toUpperCase());
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzaRhYn1MNAMTEpjHorJvm6KAW9ZNGPsRIN4FAT1Mp39z_15NY1afm_pscgT4Fzq8KkDw/exec';
 let set=Object.assign({},DEFSET,load('kn_set',{}));set.url=SHEET_URL;
 let bills=load('kn_bills',[]);
@@ -607,7 +606,7 @@ function payModal(){
 }
 function nextNo(){const s=load('kn_seq',{d:'',n:0}),d=today();if(s.d!==d){s.d=d;s.n=0}s.n++;save('kn_seq',s);return String(s.n).padStart(3,'0')}
 function finish(b,met,paid,kem){
- const T={id:uid(),no:b.reNo||nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',q:l.q,harga:l.harga,sub:lineTot(l)})),sub:billSub(b),disk:billDisk(b),diskP:b.diskP||0,total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:load('kn_devid','HP'),synced:false};
+ const T={id:uid(),no:b.reNo||nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',q:l.q,harga:l.harga,sub:lineTot(l)})),sub:billSub(b),disk:billDisk(b),diskP:b.diskP||0,total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:'Cita Rasa',synced:false};
  tx.push(T);sv.tx();
  bills=bills.filter(x=>x.id!==b.id);curId=null;cur();sv.bills();
  closeCart();renderCart();sync();go('bon');
