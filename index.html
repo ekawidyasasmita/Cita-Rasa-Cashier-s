@@ -132,6 +132,8 @@ nav button .n{background:var(--crab);color:#fff;border-radius:10px;font-size:12p
 .mc{display:inline-flex;align-items:center;gap:4px;padding-right:6px!important;min-height:40px!important;font-size:15px!important}
 .mc button{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font-weight:700}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}.tog input{width:24px;height:24px}
+.tbe{position:absolute;top:4px;left:4px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center}
+.btn.sm{min-height:44px;font-size:15px;padding:0 12px;white-space:nowrap}
 .tbx{position:absolute;top:4px;right:4px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.18);color:#fff;font-size:20px;font-weight:700;line-height:1}
 .tb.add{background:#fff;border:2px dashed var(--line)}
 .bl{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;min-height:64px}
@@ -218,7 +220,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
     <button class="cartbar" id="cartbar" hidden><span id="cbn">0 item</span><span id="cbt">Rp 0</span></button>
    </div>
    <aside id="cart">
-    <div class="ch gut"><h2 id="carth">Pesanan</h2><button class="x closecart" id="closecart" aria-label="Tutup">×</button></div>
+    <div class="ch gut"><h2 id="carth">Pesanan</h2><span class="row" style="flex:none;gap:8px"><button class="btn ghost sm" id="bren">Ganti meja</button><button class="x closecart" id="closecart" aria-label="Tutup">×</button></span></div>
     <div class="lines gut" id="lines"></div>
     <div class="foot gut">
      <div class="total"><span>Total</span><b id="tot">Rp 0</b></div>
@@ -243,7 +245,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.7.0';
+const APP_V='1.8.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -448,6 +450,7 @@ $('#lines').onclick=e=>{
  if(e.target.closest('[data-e]'))editLine(l);
 };
 $('#cartbar').onclick=()=>$('#cart').classList.add('open');
+$('#bren').onclick=()=>{const b=cur();if(!b.label&&!b.items.length){$('#cart').classList.remove('open');go('bon');return}renameBill(b.id)};
 $('#closecart').onclick=()=>$('#cart').classList.remove('open');
 $('#billbtn').onclick=()=>go('bon');
 function labelBill(after){
@@ -563,7 +566,7 @@ function pickTable(label){
 function renderBon(){
  const nm=l=>{const m=/^Meja (\d+)$/.exec(l||'');return m?+m[1]:999};
  const list=bills.filter(b=>b.items.length).sort((a,b)=>nm(a.label)-nm(b.label)||a.t-b.t);
- const box=b=>{const n=nm(b.label);return `<div class="tb busy${b.id===curId?' now':''}" data-b="${b.id}" role="button" tabindex="0">${n<999?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span><button class="tbx" data-del="${b.id}" aria-label="Hapus">×</button></div>`};
+ const box=b=>{const n=nm(b.label);return `<div class="tb busy${b.id===curId?' now':''}" data-b="${b.id}" role="button" tabindex="0">${n<999?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span><button class="tbx" data-del="${b.id}" aria-label="Hapus">×</button><button class="tbe" data-ren="${b.id}" aria-label="Ganti meja"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>`};
  $('#bonpg').innerHTML=`<h2>Meja</h2><p class="muted" style="margin-top:-8px">${list.length?list.length+' meja belum bayar. Ketuk meja untuk tambah pesanan atau bayar.':'Belum ada tamu. Tekan + untuk meja baru.'}</p>
  <div class="tables">${list.map(box).join('')}<button class="tb add" id="addt"><b>+</b><span>Meja baru</span></button><button class="tb add" id="addb"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#0f4c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Bungkus</span></button></div>`;
 }
@@ -577,6 +580,24 @@ function addTable(){
 }
 function newBungkus(){const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));let i=1;while(used.has('Bungkus '+i))i++;pickTable('Bungkus '+i);
 }
+function renameBill(id){
+ const b=bills.find(x=>x.id===id);if(!b)return;
+ const cur0=(b.label||'').replace(/^Meja (\d+)$/,'$1');
+ openM(mhead('Ganti meja')+`<form id="rf"><p class="hint">Sekarang: <b>${esc(b.label||'belum ada meja')}</b></p>
+ <label class="f"><span>Nomor atau nama meja baru</span><input class="inp" id="rl" value="${esc(cur0)}" autocomplete="off" style="font-size:20px;min-height:56px"></label>
+ <div id="rmsg"></div><button type="submit" class="btn pri" id="rsv" style="width:100%">Simpan</button></form>`);
+ const inp=$('#rl');setTimeout(()=>{inp.focus();inp.select()},50);
+ const done=t=>{sv.bills();closeM();renderCart();renderBon();toast(t)};
+ $('#rf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){toast('Isi nomor atau nama meja');return}
+  if(/^\d+$/.test(l))l='Meja '+l;if(l===b.label){closeM();return}
+  const ex=bills.find(x=>x.id!==b.id&&x.label===l&&x.items.length);
+  if(!ex){const o=b.label;b.label=l;done((o||'Bon')+' → '+l);return}
+  $('#rmsg').innerHTML=`<p class="hint"><b>${esc(l)}</b> masih ada pesanan (Rp ${fmt(billTot(ex))}). Gabungkan pesanan ${esc(b.label||'ini')} ke ${esc(l)}?</p><div class="row" style="margin-bottom:10px"><button type="button" class="btn ghost" id="rno">Batal</button><button type="button" class="btn sea" id="ryes">Gabungkan</button></div>`;
+  $('#rsv').hidden=true;
+  $('#rno').onclick=()=>{$('#rmsg').innerHTML='';$('#rsv').hidden=false;inp.focus()};
+  $('#ryes').onclick=()=>{ex.items.push(...b.items);bills=bills.filter(x=>x.id!==b.id);if(curId===b.id)curId=ex.id;done('Digabung ke '+l)};
+ };
+}
 function delBill(id){
  const b=bills.find(x=>x.id===id);if(!b)return;
  openM(mhead('Hapus '+esc(b.label||'bon')+'?')+`<p class="hint">${b.items.length} item senilai <b>Rp ${fmt(billTot(b))}</b> ikut terhapus dan tidak masuk riwayat. Pakai ini kalau tamu batal atau meja salah dibuat.</p>
@@ -585,6 +606,7 @@ function delBill(id){
 }
 $('#bonpg').onclick=e=>{
  const d=e.target.closest('[data-del]');if(d){delBill(d.dataset.del);return}
+ const rn=e.target.closest('[data-ren]');if(rn){renameBill(rn.dataset.ren);return}
  const b=e.target.closest('[data-b]');if(b){const x=bills.find(y=>y.id===b.dataset.b);if(x)openBill(x);return}
  if(e.target.closest('#addt'))addTable();
  if(e.target.closest('#addb'))newBungkus();
