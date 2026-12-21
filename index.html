@@ -289,7 +289,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='3.3.2';
+const APP_V='3.4.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -332,7 +332,7 @@ const defMenu=()=>defMenu0().map(m=>{addSaus(m);return m});
 const CATORDER=['Seafood','Ikan','Sayuran','Ayam','Telur','Nasi & Mie','Tambahan','Minuman','Alkohol'];
 
 /* ---------- State ---------- */
-const DEFSET={meja:12,judul:'NOTA MAKAN',slogan:'Segar dari laut, nikmat di meja',bawah:'Terima kasih',dev:'A',cetak:'rawbt',bulat:0,qris:'',url:'',auto:true};
+const DEFSET={copies:3,meja:12,judul:'NOTA MAKAN',slogan:'Segar dari laut, nikmat di meja',bawah:'Terima kasih',dev:'A',cetak:'rawbt',bulat:0,qris:'',url:'',auto:true};
 let menu=load('kn_menu',null)||defMenu();
 if(!load('kn_mig_steam',0)){menu.forEach(m=>{if(/^Indomie/.test(m.nama))return;m.nama=m.nama.replace(/\bRebus\b/g,'Steam');m.masak=[...new Set(m.masak.map(x=>x.replace(/\bRebus\b/g,'Steam')))]});save('kn_menu',menu);save('kn_mig_steam',1)}
 if(!load('kn_mig_tamb',0)){const d=defMenu();['Kerupuk','Opak-Opak','Ice Cream'].forEach(n=>{if(!menu.some(m=>m.nama===n)){const x=d.find(m=>m.nama===n);x.id='t'+uid();menu.push(x)}});save('kn_menu',menu);save('kn_mig_tamb',1)}
@@ -650,7 +650,7 @@ function payModal(){
    const qq=e.target.closest('[data-q]');if(qq){v=qq.dataset.q;fresh=false;draw();return}
    const k=e.target.closest('[data-k]');if(k){if(fresh){v='';fresh=false}const c=k.dataset.k;v=c==='⌫'?v.slice(0,-1):(v==='0'?'':v)+c;if(v.length>10)v=v.slice(0,10);draw();return}
    const fin=e.target.closest('#pok')?1:e.target.closest('#pnp')?2:0;
-   if(fin){const T=finish(b,met,paid,kem);closeM();if(fin===1)printNota(notaData(b,T));else toast('Transaksi '+T.no+' selesai')}
+   if(fin){const T=finish(b,met,paid,kem);closeM();if(fin===1)printNota(notaData(b,T),set.copies);else toast('Transaksi '+T.no+' selesai')}
   };
  };
  draw();
@@ -693,28 +693,29 @@ function notaData(b,T){
 }
 const sloganLines=n=>n.slogan?wrap(n.slogan).map(ctr).join('\n'):'';
 const notaText=n=>[n.head&&ctr(n.head),sloganLines(n),n.body,n.foot&&ctr(n.foot)].filter(Boolean).join('\n');
-function showNota(n,title,extra=''){
- openM(mhead(title)+`<pre class="nota"><b>${esc(n.head?ctr(n.head):'')}</b>\n${n.slogan?esc(sloganLines(n))+'\n':''}${esc(n.body)}\n${esc(n.foot?ctr(n.foot):'')}</pre>${extra}<button class="btn pri" id="pr" style="width:100%">Cetak</button>`);
- $('#pr').onclick=()=>printNota(n);
+function showNota(n,title,extra='',k=1){
+ openM(mhead(title)+`<pre class="nota"><b>${esc(n.head?ctr(n.head):'')}</b>\n${n.slogan?esc(sloganLines(n))+'\n':''}${esc(n.body)}\n${esc(n.foot?ctr(n.foot):'')}</pre>${extra}<button class="btn pri" id="pr" style="width:100%">Cetak${k>1?' ('+k+' lembar)':''}</button>`);
+ $('#pr').onclick=()=>printNota(n,k);
 }
 function ascii(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e\n]/g,'?')}
-function escpos(n){
- const B=[];const t=s=>{for(const c of ascii(s))B.push(c.charCodeAt(0))};
+function escpos(n,k=1){
+ const B=[];for(let c=0;c<k;c++){const t=s=>{for(const c of ascii(s))B.push(c.charCodeAt(0))};
  B.push(27,64);
  if(n.head){B.push(27,97,1,29,33,17);t(n.head+'\n');B.push(29,33,0)}
  if(n.slogan){B.push(27,97,1);t(wrap(n.slogan).join('\n')+'\n')}
  B.push(27,97,0);t(n.body+'\n');
  if(n.foot){B.push(27,97,1);t(n.foot+'\n');B.push(27,97,0)}
- B.push(27,100,4);
+ B.push(27,100,5);}
  let s='';B.forEach(b=>s+=String.fromCharCode(b));return btoa(s);
 }
-function printNota(n){
+function printNota(n,k=1){
+ k=Math.max(1,Math.min(5,+k||1));
  if(set.cetak==='rawbt'){
-  try{location.href='intent:base64,'+escpos(n)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}catch(e){toast('Gagal membuka RawBT')}
+  try{location.href='intent:base64,'+escpos(n,k)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;'}catch(e){toast('Gagal membuka RawBT')}
   return;
  }
  const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';document.body.appendChild(f);
- const d=f.contentDocument;d.open();d.write(`<html><head><style>@page{size:58mm auto;margin:0}body{margin:0;padding:2mm 1mm}pre{font:11px/1.25 "Courier New",monospace;margin:0;white-space:pre}</style></head><body><pre>${esc(notaText(n))}</pre></body></html>`);d.close();
+ const d=f.contentDocument;d.open();d.write(`<html><head><style>@page{size:58mm auto;margin:0}body{margin:0;padding:2mm 1mm}pre{font:11px/1.25 "Courier New",monospace;margin:0;white-space:pre}</style></head><body>${Array.from({length:k},()=>`<pre style="page-break-after:always">${esc(notaText(n))}</pre>`).join('')}</body></html>`);d.close();
  setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Gagal mencetak')}setTimeout(()=>f.remove(),2000)},250);
 }
 
@@ -836,7 +837,7 @@ $('#histpg').onclick=e=>{
   delTx(tx.filter(t=>!t.hidden));save('kn_seq',{d:'',n:0});renderHist();toast('Semua riwayat dihapus');return}
  const b=e.target.closest('[data-t]');if(!b)return;const T=tx.find(t=>t.id===b.dataset.t);if(!T)return;
  const n=notaData(null,T);
- showNota(n,'Nota '+esc(T.no),`<div id="vz">${T.status!=='BATAL'?'<button class="btn sea" id="ve" style="width:100%;margin-bottom:10px">Edit pesanan</button>':''}<div class="row" style="margin-bottom:10px">${T.status!=='BATAL'?'<button class="btn red" id="vd">Batalkan</button>':''}<button class="btn red" id="vh">Hapus nota</button></div></div>`);
+ showNota(n,'Nota '+esc(T.no),`<div id="vz">${T.status!=='BATAL'?'<button class="btn sea" id="ve" style="width:100%;margin-bottom:10px">Edit pesanan</button>':''}<div class="row" style="margin-bottom:10px">${T.status!=='BATAL'?'<button class="btn red" id="vd">Batalkan</button>':''}<button class="btn red" id="vh">Hapus nota</button></div></div>`,set.copies);
  const ve=$('#ve');if(ve)ve.onclick=()=>{$('#vz').innerHTML=`<p class="hint">Buka lagi nota ${esc(T.no)}${T.label?' ('+esc(T.label)+')':''} untuk ditambah atau diubah? Setelah itu bayar ulang; nomor nota tetap ${esc(T.no)}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="en">Tidak</button><button class="btn sea" id="ey">Ya, edit</button></div>`;
   $('#en').onclick=()=>closeM();$('#ey').onclick=()=>{closeM();reopenTx(T)}};
  $('#vh').onclick=()=>{$('#vz').innerHTML=`<p class="hint">Hapus nota ${esc(T.no)} dari riwayat? Nota hilang dari aplikasi${T.synced?' dan ditandai BATAL di Google Sheet supaya tidak masuk laporan':''}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="hn">Tidak</button><button class="btn red" id="hy">Ya, hapus</button></div>`;
@@ -856,6 +857,7 @@ function renderSet(){
  <label class="f"><span>Slogan (di bawah judul, kosongkan kalau tidak perlu)</span><input class="inp" id="s-slogan" value="${esc(set.slogan)}"></label>
  <label class="f"><span>Tulisan bawah nota (kosongkan kalau tidak perlu)</span><input class="inp" id="s-bawah" value="${esc(set.bawah)}"></label>
  <label class="f"><span>Cara cetak</span><select class="inp" id="s-cetak"><option value="rawbt"${set.cetak==='rawbt'?' selected':''}>Printer Bluetooth (RawBT)</option><option value="browser"${set.cetak==='browser'?' selected':''}>Cetak dari browser</option></select></label>
+ <div class="f"><span class="lb">Jumlah cetak per nota</span><div class="seg seg3" id="s-copies" style="grid-template-columns:repeat(4,1fr)">${[1,2,3,4].map(n=>`<button data-cp="${n}" class="${+set.copies===n?'on':''}">${n} lembar</button>`).join('')}</div></div>
  <button class="btn ghost" id="s-test" style="width:100%">Tes cetak</button>
  <h3>Harga per kg</h3>
  <label class="f"><span>Pembulatan harga timbang</span><select class="inp" id="s-bulat">${[[0,'Tidak dibulatkan'],[100,'Ke Rp 100 terdekat'],[500,'Ke Rp 500 terdekat'],[1000,'Ke Rp 1.000 terdekat']].map(([v,t])=>`<option value="${v}"${+set.bulat===v?' selected':''}>${t}</option>`).join('')}</select></label>
@@ -966,6 +968,7 @@ setp.addEventListener('change',e=>{
 });
 setp.addEventListener('input',e=>{if(e.target.id==='me-q'){meQ=e.target.value;const p=e.target.selectionStart;renderMenuEd();const q=$('#me-q');q.focus();try{q.setSelectionRange(p,p)}catch(err){}}});
 setp.addEventListener('click',async e=>{
+ const cp=e.target.closest('[data-cp]');if(cp){set.copies=+cp.dataset.cp;sv.set();renderSet();toast('Cetak '+set.copies+' lembar per nota');return}
  const mi=e.target.closest('[data-mid]');if(mi){editItem(mi.dataset.mid);return}
  if(e.target.closest('[data-dd="m"]')){ddM=!ddM;renderMenuEd();return}
  const dv=e.target.closest('[data-ddk="m"]');if(dv){meCat=dv.dataset.ddv;ddM=false;renderMenuEd();return}
