@@ -100,6 +100,10 @@ nav button .n{background:var(--crab);color:#fff;border-radius:10px;font-size:12p
 .tb.busy{background:var(--crab);color:#fff}
 .tb.busy span{color:#fff;font-weight:700}
 .tb.now{border-color:var(--sea);box-shadow:0 0 0 3px #fff inset}
+.tables.mini{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
+.tables.mini .tb b{font-size:26px}
+.tb small{font-size:13px;opacity:.85}
+.tb.add b{font-size:44px;color:var(--sea)}
 .tb.add{background:#fff;border:2px dashed var(--line)}
 .bl{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;min-height:64px}
 .bl b{font-size:18px}
@@ -168,7 +172,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
  </header>
  <div class="upd" id="upd" hidden>Memperbarui aplikasi…</div>
  <main>
-  <section class="view act" id="v-kasir">
+  <section class="view" id="v-kasir">
    <div class="menu gut">
     <input class="search" id="q" type="search" placeholder="Cari menu… (mis. kepiting)" autocomplete="off">
     <div class="cats" id="cats"></div>
@@ -185,13 +189,13 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
     </div>
    </aside>
   </section>
-  <section class="view" id="v-bon"><div class="pg gut" id="bonpg"></div></section>
+  <section class="view act" id="v-bon"><div class="pg gut" id="bonpg"></div></section>
   <section class="view" id="v-hist"><div class="pg gut" id="histpg"></div></section>
   <section class="view" id="v-set"><div class="pg gut" id="setpg"></div></section>
  </main>
  <nav id="nav">
-  <button data-v="kasir" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>Kasir</button>
-  <button data-v="bon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Meja <span class="n" id="nbon" hidden></span></span></button>
+  <button data-v="bon" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Meja <span class="n" id="nbon" hidden></span></span></button>
+  <button data-v="kasir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/></svg>Kasir</button>
   <button data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Atur</button>
  </nav>
@@ -201,7 +205,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='1.1.1';
+const APP_V='1.2.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -244,7 +248,7 @@ let set=Object.assign({},DEFSET,load('kn_set',{}));
 let bills=load('kn_bills',[]);
 let curId=load('kn_cur',null);
 let tx=load('kn_tx',[]);
-let cat='Seafood',q='',view='kasir',syncing=false,histDate=today();
+let cat='Seafood',q='',view='bon',syncing=false,histDate=today();
 const sv={menu:()=>save('kn_menu',menu),set:()=>save('kn_set',set),bills:()=>{save('kn_bills',bills);save('kn_cur',curId)},tx:()=>save('kn_tx',tx)};
 
 const cur=()=>{let b=bills.find(b=>b.id===curId);if(!b){b={id:uid(),label:'',items:[],t:Date.now()};bills.push(b);curId=b.id;sv.bills()}return b};
@@ -393,7 +397,7 @@ function newBill(){
 $('#bsave').onclick=()=>{
  const b=cur();$('#cart').classList.remove('open');
  if(!b.label){go('bon');toast('Pilih meja untuk pesanan ini');return}
- newBill();toast('Bon '+b.label+' disimpan');
+ newBill();go('bon');toast('Bon '+b.label+' disimpan');
 };
 $('#bbill').onclick=()=>{const b=cur();showNota(notaData(b,null),'Tagihan (belum dibayar)')};
 
@@ -428,7 +432,7 @@ function finish(b,met,paid,kem){
  const T={id:uid(),no:nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,q:l.q,harga:l.harga,sub:lineTot(l)})),total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:set.dev,synced:false};
  tx.push(T);sv.tx();
  bills=bills.filter(x=>x.id!==b.id);curId=null;cur();sv.bills();
- $('#cart').classList.remove('open');renderCart();sync();
+ $('#cart').classList.remove('open');renderCart();sync();go('bon');
  return T;
 }
 
@@ -491,23 +495,26 @@ function pickTable(label){
  const nb={id:uid(),label,items:[],t:Date.now()};bills.push(nb);openBill(nb);
 }
 function renderBon(){
- const n=Math.max(1,+set.meja||12),c=cur();
- const live=l=>bills.find(b=>b.label===l&&b.items.length);
- const box=(l,big,small)=>{const b=live(l),on=b&&b.id===curId;return `<button class="tb${b?' busy':''}${on?' now':''}" data-l="${esc(l)}"><b>${esc(big)}</b><span>${b?'Rp '+fmt(billTot(b)):small}</span></button>`};
- const meja=Array.from({length:n},(_,i)=>box('Meja '+(i+1),i+1,'Kosong')).join('');
- const lain=bills.filter(b=>b.items.length&&!/^Meja \d+$/.test(b.label)).sort((a,b)=>a.t-b.t);
- const busy=bills.filter(b=>b.items.length).length;
- $('#bonpg').innerHTML=`<h2>Meja</h2><p class="muted" style="margin-top:-8px">${busy?busy+' bon belum dibayar. ':''}Ketuk meja untuk buka atau mulai pesanan.</p>
- <div class="tables">${meja}</div>
- <h3>Bungkus &amp; lainnya</h3>
- <div class="tables">${lain.map(b=>`<button class="tb busy${b.id===curId?' now':''}" data-b="${b.id}"><b class="sm">${esc(b.label||'Tanpa meja')}</b><span>Rp ${fmt(billTot(b))}</span></button>`).join('')}
- <button class="tb add" id="nbk"><b>+</b><span>Bungkus</span></button><button class="tb add" id="nnm"><b class="sm">Nama lain</b><span>ketik nama</span></button></div>`;
+ const nm=l=>{const m=/^Meja (\d+)$/.exec(l||'');return m?+m[1]:999};
+ const list=bills.filter(b=>b.items.length).sort((a,b)=>nm(a.label)-nm(b.label)||a.t-b.t);
+ const box=b=>{const n=nm(b.label);return `<button class="tb busy${b.id===curId?' now':''}" data-b="${b.id}">${n<999?`<small>Meja</small><b>${n}</b>`:`<b class="sm">${esc(b.label||'Tanpa meja')}</b>`}<span>Rp ${fmt(billTot(b))}</span></button>`};
+ $('#bonpg').innerHTML=`<h2>Meja</h2><p class="muted" style="margin-top:-8px">${list.length?list.length+' meja belum bayar. Ketuk meja untuk tambah pesanan atau bayar.':'Belum ada tamu. Tekan + untuk meja baru.'}</p>
+ <div class="tables">${list.map(box).join('')}<button class="tb add" id="addt"><b>+</b><span>Meja baru</span></button></div>`;
+}
+function addTable(){
+ const n=Math.max(1,+set.meja||12),used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));
+ openM(mhead('Meja baru')+`<p class="hint">Pilih nomor meja tamu.</p>
+ <div class="tables mini">${Array.from({length:n},(_,i)=>'Meja '+(i+1)).map((l,i)=>`<button class="tb${used.has(l)?' busy':''}" data-l="${l}"><b>${i+1}</b>${used.has(l)?'<span>terisi</span>':''}</button>`).join('')}</div>
+ <div class="row" style="margin-top:12px"><button class="btn ghost" id="tbk">Bungkus</button><button class="btn ghost" id="tnm">Nama pelanggan</button></div>`);
+ md.onclick=e=>{
+  const t=e.target.closest('[data-l]');if(t){closeM();pickTable(t.dataset.l);return}
+  if(e.target.closest('#tbk')){closeM();let i=1;while(used.has('Bungkus '+i))i++;pickTable('Bungkus '+i);return}
+  if(e.target.closest('#tnm')){closeM();const c=cur();if(c.items.length&&c.label)newBill();labelBill(()=>go('kasir'))}
+ };
 }
 $('#bonpg').onclick=e=>{
- const t=e.target.closest('[data-l]');if(t)return pickTable(t.dataset.l);
  const b=e.target.closest('[data-b]');if(b){const x=bills.find(y=>y.id===b.dataset.b);if(x)openBill(x);return}
- if(e.target.closest('#nbk')){let i=1;while(bills.some(x=>x.label==='Bungkus '+i&&x.items.length))i++;return pickTable('Bungkus '+i)}
- if(e.target.closest('#nnm')){const c=cur();if(c.items.length&&c.label)newBill();labelBill(()=>go('kasir'))}
+ if(e.target.closest('#addt'))addTable();
 };
 
 /* ---------- Riwayat ---------- */
@@ -628,7 +635,7 @@ setInterval(()=>sync(),60000);
 function go(v){view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('act',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  if(v==='bon')renderBon();if(v==='hist')renderHist();if(v==='set')renderSet();}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
-function renderAll(){renderCats();renderGrid();renderCart();renderSync()}
+function renderAll(){renderCats();renderGrid();renderCart();renderSync();if(view==='bon')renderBon()}
 renderAll();sync();
 let swReg=null;
 try{if('serviceWorker' in navigator&&/github\.io$|localhost/.test(location.hostname))navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{})}catch(e){}
