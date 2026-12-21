@@ -265,7 +265,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.3.0';
+const APP_V='2.4.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -534,7 +534,7 @@ function payModal(){
 }
 function nextNo(){const s=load('kn_seq',{d:'',n:0}),d=today();if(s.d!==d){s.d=d;s.n=0}s.n++;save('kn_seq',s);return (set.dev||'A')+'-'+String(s.n).padStart(3,'0')}
 function finish(b,met,paid,kem){
- const T={id:uid(),no:nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,q:l.q,harga:l.harga,sub:lineTot(l)})),total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:set.dev,synced:false};
+ const T={id:uid(),no:b.reNo||nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,q:l.q,harga:l.harga,sub:lineTot(l)})),total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:set.dev,synced:false};
  tx.push(T);sv.tx();
  bills=bills.filter(x=>x.id!==b.id);curId=null;cur();sv.bills();
  $('#cart').classList.remove('open');renderCart();sync();go('bon');
@@ -689,6 +689,12 @@ function renderHist(){
  $('#histpg').insertAdjacentHTML('beforeend',tx.some(t=>!t.hidden)?`<button class="btn red" id="hall" style="width:100%;margin-top:22px">Hapus semua riwayat</button><p class="muted" style="text-align:center">Untuk membersihkan data tes. Nomor nota mulai lagi dari 001.</p>`:'');
 }
 $('#histpg').onchange=e=>{if(e.target.id==='hd'){histDate=e.target.value||today();renderHist()}};
+function reopenTx(T){
+ let label=T.label||'';
+ if(label&&bills.some(b=>b.items.length&&b.label===label))label=label+' (edit '+T.no+')';
+ const nb={id:uid(),label,items:T.items.map(i=>({k:uid(),id:'',nama:i.nama,kat:i.kat||'',harga:i.harga,sat:i.sat,q:i.q,ut:i.ut||'',nq:!!i.nq})),t:Date.now(),reNo:T.no};
+ delTx([T]);bills.push(nb);openBill(nb);toast('Nota '+T.no+' dibuka lagi. Ubah lalu bayar ulang.');
+}
 function delTx(list){
  const ids=new Set(list.map(t=>t.id));
  tx=tx.filter(t=>!ids.has(t.id)||t.synced||t.hidden);
@@ -701,7 +707,9 @@ $('#histpg').onclick=e=>{
   delTx(tx.filter(t=>!t.hidden));save('kn_seq',{d:'',n:0});renderHist();toast('Semua riwayat dihapus');return}
  const b=e.target.closest('[data-t]');if(!b)return;const T=tx.find(t=>t.id===b.dataset.t);if(!T)return;
  const n=notaData(null,T);
- showNota(n,'Nota '+esc(T.no),`<div id="vz"><div class="row" style="margin-bottom:10px">${T.status!=='BATAL'?'<button class="btn red" id="vd">Batalkan</button>':''}<button class="btn red" id="vh">Hapus nota</button></div></div>`);
+ showNota(n,'Nota '+esc(T.no),`<div id="vz">${T.status!=='BATAL'?'<button class="btn sea" id="ve" style="width:100%;margin-bottom:10px">Edit pesanan</button>':''}<div class="row" style="margin-bottom:10px">${T.status!=='BATAL'?'<button class="btn red" id="vd">Batalkan</button>':''}<button class="btn red" id="vh">Hapus nota</button></div></div>`);
+ const ve=$('#ve');if(ve)ve.onclick=()=>{$('#vz').innerHTML=`<p class="hint">Buka lagi nota ${esc(T.no)}${T.label?' ('+esc(T.label)+')':''} untuk ditambah atau diubah? Setelah itu bayar ulang; nomor nota tetap ${esc(T.no)}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="en">Tidak</button><button class="btn sea" id="ey">Ya, edit</button></div>`;
+  $('#en').onclick=()=>closeM();$('#ey').onclick=()=>{closeM();reopenTx(T)}};
  $('#vh').onclick=()=>{$('#vz').innerHTML=`<p class="hint">Hapus nota ${esc(T.no)} dari riwayat? Nota hilang dari aplikasi${T.synced?' dan ditandai BATAL di Google Sheet supaya tidak masuk laporan':''}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="hn">Tidak</button><button class="btn red" id="hy">Ya, hapus</button></div>`;
   $('#hn').onclick=()=>closeM();$('#hy').onclick=()=>{delTx([T]);closeM();renderHist();toast('Nota '+T.no+' dihapus')}};
  const vd=$('#vd');if(vd)vd.onclick=()=>{$('#vz').innerHTML=`<p class="hint">Yakin batalkan nota ${esc(T.no)}? Nota tetap tersimpan dengan tanda Batal dan tidak dihitung di total.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="vn">Tidak</button><button class="btn red" id="vy">Ya, batalkan</button></div>`;
