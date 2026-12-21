@@ -278,7 +278,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='2.6.0';
+const APP_V='2.6.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -321,6 +321,7 @@ let menu=load('kn_menu',null)||defMenu();
 if(!load('kn_mig_steam',0)){menu.forEach(m=>{if(/^Indomie/.test(m.nama))return;m.nama=m.nama.replace(/\bRebus\b/g,'Steam');m.masak=[...new Set(m.masak.map(x=>x.replace(/\bRebus\b/g,'Steam')))]});save('kn_menu',menu);save('kn_mig_steam',1)}
 if(!load('kn_mig_tamb',0)){const d=defMenu();['Kerupuk','Opak-Opak','Ice Cream'].forEach(n=>{if(!menu.some(m=>m.nama===n)){const x=d.find(m=>m.nama===n);x.id='t'+uid();menu.push(x)}});save('kn_menu',menu);save('kn_mig_tamb',1)}
 menu.forEach(m=>{if(/^Nasi Putih( \(Bakul\))?$/.test(m.nama)&&!m.jenis){m.nama='Nasi Putih';Object.assign(m,NASI)}});
+if(!load('kn_devid',''))save('kn_devid','HP-'+Math.random().toString(36).slice(2,6).toUpperCase());
 const SHEET_URL='https://script.google.com/macros/s/AKfycbzaRhYn1MNAMTEpjHorJvm6KAW9ZNGPsRIN4FAT1Mp39z_15NY1afm_pscgT4Fzq8KkDw/exec';
 let set=Object.assign({},DEFSET,load('kn_set',{}));set.url=SHEET_URL;
 let bills=load('kn_bills',[]);
@@ -604,9 +605,9 @@ function payModal(){
  };
  draw();
 }
-function nextNo(){const s=load('kn_seq',{d:'',n:0}),d=today();if(s.d!==d){s.d=d;s.n=0}s.n++;save('kn_seq',s);return (set.dev||'A')+'-'+String(s.n).padStart(3,'0')}
+function nextNo(){const s=load('kn_seq',{d:'',n:0}),d=today();if(s.d!==d){s.d=d;s.n=0}s.n++;save('kn_seq',s);return String(s.n).padStart(3,'0')}
 function finish(b,met,paid,kem){
- const T={id:uid(),no:b.reNo||nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',q:l.q,harga:l.harga,sub:lineTot(l)})),sub:billSub(b),disk:billDisk(b),diskP:b.diskP||0,total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:set.dev,synced:false};
+ const T={id:uid(),no:b.reNo||nextNo(),tgl:today(),jam:nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',q:l.q,harga:l.harga,sub:lineTot(l)})),sub:billSub(b),disk:billDisk(b),diskP:b.diskP||0,total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:load('kn_devid','HP'),synced:false};
  tx.push(T);sv.tx();
  bills=bills.filter(x=>x.id!==b.id);curId=null;cur();sv.bills();
  closeCart();renderCart();sync();go('bon');
@@ -811,8 +812,7 @@ function renderSet(){
  <h3>QRIS</h3>
  ${set.qris?`<div class="qris"><img src="${set.qris}" alt="QRIS"></div><button class="btn red" id="s-qdel" style="width:100%;margin-bottom:10px">Hapus gambar QRIS</button>`:'<p class="hint">Kalau punya QRIS, pasang fotonya di sini supaya muncul saat pembayaran QRIS.</p>'}
  <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;width:100%">Pilih foto QRIS<input type="file" accept="image/*" id="s-qris" hidden></label>
- <h3>Perangkat &amp; Google Sheets</h3>
- <label class="f"><span>Kode perangkat (beda tiap HP/tablet, mis. A dan B, supaya nomor nota tidak bentrok)</span><input class="inp" id="s-dev" value="${esc(set.dev)}" maxlength="3"></label>
+ <h3>Google Sheets</h3>
  <div class="card" id="s-stat">${statHTML()}</div>
  <h3>Cadangan data</h3>
  <div class="row" style="margin-bottom:8px"><button class="btn ghost" id="s-exp">Simpan cadangan</button><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">Pulihkan<input type="file" accept=".json,application/json" id="s-imp" hidden></label></div>
