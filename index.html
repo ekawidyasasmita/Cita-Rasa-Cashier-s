@@ -304,7 +304,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.2.0';
+const APP_V='4.2.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -627,7 +627,7 @@ $('#closecart').onclick=()=>closeCart();
 $('#billbtn').onclick=()=>go('bon');
 function labelBill(after){
  const b=cur();
- openM(mhead('Meja / nama pelanggan')+`<input class="inp" id="lb" value="${esc(b.label)}" placeholder="mis. 5, Teras, atau Pak Budi" style="margin-bottom:12px">
+ openM(mhead('Meja / nama pelanggan')+`<input class="inp" id="lb" value="${esc(b.label)}" placeholder="mis. 5, Teras, atau Cia" style="margin-bottom:12px">
  <button class="btn pri" id="lok" style="width:100%">Simpan</button>`);
  md.onclick=e=>{const l=e.target.closest('[data-l]');if(l){$('#lb').value=l.dataset.l;return}
   if(e.target.closest('#lok')){let v=$('#lb').value.trim();if(/^\d+$/.test(v))v='Meja '+v;b.label=v;sv.bills();closeM();renderCart();renderBon();after&&after()}};
@@ -807,7 +807,7 @@ function dupAsk(box,base,g,opt,except){
  $('#dsep').onclick=opt.sep;if($('#djoin'))$('#djoin').onclick=()=>opt.join(g[0]);$('#dno').onclick=opt.cancel;
 }
 function addTable(){
- openM(mhead('Meja baru')+`<form id="tf"><label class="f"><span>Nomor atau nama meja</span><input class="inp" id="tl" autocomplete="off" placeholder="mis. 5, Teras, atau Pak Budi" style="font-size:20px;min-height:56px"></label>
+ openM(mhead('Meja baru')+`<form id="tf"><label class="f"><span>Nomor atau nama meja</span><input class="inp" id="tl" autocomplete="off" placeholder="mis. 5, Teras, atau Cia" style="font-size:20px;min-height:56px"></label>
  <div id="tmsg"></div><div class="row" id="tbtn"><button type="button" class="btn ghost" id="tbk">Bungkus</button><button type="submit" class="btn pri">Buat</button></div></form>`);
  const inp=$('#tl');setTimeout(()=>inp.focus(),50);
  $('#tf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){toast('Isi nomor atau nama meja');inp.focus();return}
@@ -824,7 +824,7 @@ function addTable(){
 function newBungkus(){
  const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));
  const go2=l=>{let x=l,k=2;while(used.has(x))x=l+' ('+(k++)+')';closeM();pickTable(x)};
- openM(mhead('Bungkus')+`<form id="bkf"><label class="f"><span>Untuk meja berapa atau atas nama siapa?</span><input class="inp" id="bkl" autocomplete="off" placeholder="mis. 5 atau Pak Budi" style="font-size:20px;min-height:56px"></label>
+ openM(mhead('Bungkus')+`<form id="bkf"><label class="f"><span>Untuk meja berapa atau atas nama siapa?</span><input class="inp" id="bkl" autocomplete="off" placeholder="mis. 5 atau Cia" style="font-size:20px;min-height:56px"></label>
  <div class="row"><button type="button" class="btn ghost" id="bks">Lewati</button><button type="submit" class="btn pri">Buat</button></div></form>`);
  const i=$('#bkl');setTimeout(()=>i.focus(),50);
  $('#bks').onclick=()=>{let n=1;while(used.has('Bungkus '+n))n++;go2('Bungkus '+n)};
