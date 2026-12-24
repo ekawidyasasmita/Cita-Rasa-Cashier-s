@@ -304,7 +304,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.2.1';
+const APP_V='4.2.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -725,7 +725,7 @@ function notaData(b,T){
  const allBk=/^Bungkus/i.test(lab||'');
  items.filter(i=>allBk||!i.bk).forEach(one);
  const bks=allBk?[]:items.filter(i=>i.bk);
- if(bks.length){const t=' BUNGKUS ',p=W-t.length,h=Math.floor(p/2);L.push('-'.repeat(h)+t+'-'.repeat(p-h));bks.forEach(one)}
+ if(bks.length){const t=' BUNGKUSAN ',p=W-t.length,h=Math.floor(p/2);L.push('-'.repeat(h)+t+'-'.repeat(p-h));bks.forEach(one)}
  L.push(HR);
  const tot=T?T.total:billTot(b),dk=T?(T.disk||0):billDisk(b),dp=T?(T.diskP||0):(b.diskP||0);
  if(dk){L.push(lr('Subtotal',fmt(tot+dk)));L.push(lr('Potongan'+(dp?' '+dp+'%':''),'-'+fmt(dk)))}
@@ -827,8 +827,8 @@ function newBungkus(){
  openM(mhead('Bungkus')+`<form id="bkf"><label class="f"><span>Untuk meja berapa atau atas nama siapa?</span><input class="inp" id="bkl" autocomplete="off" placeholder="mis. 5 atau Cia" style="font-size:20px;min-height:56px"></label>
  <div class="row"><button type="button" class="btn ghost" id="bks">Lewati</button><button type="submit" class="btn pri">Buat</button></div></form>`);
  const i=$('#bkl');setTimeout(()=>i.focus(),50);
- $('#bks').onclick=()=>{let n=1;while(used.has('Bungkus '+n))n++;go2('Bungkus '+n)};
- $('#bkf').onsubmit=e=>{e.preventDefault();let v=i.value.trim().replace(/\s+/g,' ');if(!v){$('#bks').click();return}go2('Bungkus '+(/^\d+$/.test(v)?'Meja '+v:v))};
+ $('#bks').onclick=()=>{let n=1;while(used.has('Bungkusan '+n))n++;go2('Bungkusan '+n)};
+ $('#bkf').onsubmit=e=>{e.preventDefault();let v=i.value.trim().replace(/\s+/g,' ');if(!v){$('#bks').click();return}go2('Bungkusan '+(/^\d+$/.test(v)?'Meja '+v:v))};
 }
 function renameBill(id){
  const b=bills.find(x=>x.id===id);if(!b)return;
