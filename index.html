@@ -304,7 +304,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.1.0';
+const APP_V='4.2.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -821,7 +821,14 @@ function addTable(){
  };
  $('#tbk').onclick=()=>{closeM();newBungkus()};
 }
-function newBungkus(){const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));let i=1;while(used.has('Bungkus '+i))i++;pickTable('Bungkus '+i);
+function newBungkus(){
+ const used=new Set(bills.filter(b=>b.items.length).map(b=>b.label));
+ const go2=l=>{let x=l,k=2;while(used.has(x))x=l+' ('+(k++)+')';closeM();pickTable(x)};
+ openM(mhead('Bungkus')+`<form id="bkf"><label class="f"><span>Untuk meja berapa atau atas nama siapa?</span><input class="inp" id="bkl" autocomplete="off" placeholder="mis. 5 atau Pak Budi" style="font-size:20px;min-height:56px"></label>
+ <div class="row"><button type="button" class="btn ghost" id="bks">Lewati</button><button type="submit" class="btn pri">Buat</button></div></form>`);
+ const i=$('#bkl');setTimeout(()=>i.focus(),50);
+ $('#bks').onclick=()=>{let n=1;while(used.has('Bungkus '+n))n++;go2('Bungkus '+n)};
+ $('#bkf').onsubmit=e=>{e.preventDefault();let v=i.value.trim().replace(/\s+/g,' ');if(!v){$('#bks').click();return}go2('Bungkus '+(/^\d+$/.test(v)?'Meja '+v:v))};
 }
 function renameBill(id){
  const b=bills.find(x=>x.id===id);if(!b)return;
