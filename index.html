@@ -205,6 +205,14 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .cf{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:17px;align-items:center}
 .cf small{color:var(--mute);font-size:14px}
 .cf.tot2{font-size:20px;border-bottom:0}.cf.tot2 b{font-size:28px}
+.hbtag{flex:none;background:#ffb340;color:#13222a;font-weight:800;font-size:13px;padding:6px 10px;border-radius:14px;white-space:nowrap}
+.hbcard{margin-bottom:12px}.hbcard.on{background:#fff1d6}
+.it.hbx{box-shadow:inset 0 0 0 2px #ffb340}
+.hbrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.hbrow span{display:flex;flex-direction:column;min-width:0}.hbrow small{font-size:12px;color:var(--mute)}
+.money.sm{flex:none;width:150px}.money.sm input{min-height:44px;font-size:17px}
+.hbbtn{position:sticky;bottom:-16px;background:#fff;padding:12px 0 4px;margin-top:8px}
+.hbs{display:block;font-size:12px;color:#b06d00;font-weight:700;text-align:right}
 .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .qgrid button{min-height:64px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:750}
 .btn.big2{width:100%;min-height:72px;margin-bottom:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -250,6 +258,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
  <header class="gut">
   <h1>Cita Rasa</h1>
   <button class="billbtn" id="billbtn"><span class="bk">‹ </span><span id="billlbl">-</span></button>
+  <span class="hbtag" id="hbtag" hidden></span>
   <div class="sync" id="sync"><span class="dot" id="dot"></span><span id="synctx">Offline</span></div>
  </header>
  <div class="upd" id="upd" hidden>Memperbarui aplikasi…</div>
@@ -289,7 +298,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='3.4.2';
+const APP_V='3.5.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -413,10 +422,10 @@ function renderCats(){const qq=q.trim();$('#cats').innerHTML=ddHTML('Kategori',q
 function renderGrid(){
  const qq=q.trim().toLowerCase();
  const list=menu.filter(m=>m.aktif&&(qq?(m.nama+' '+m.masak.join(' ')).toLowerCase().includes(qq):m.kat===cat));
- const card=m=>{let o='',pr;
+ const card=m0=>{const m=effM(m0);let o='',pr;
   if(isPriced(m)){const hs=m.masak.map(x=>vp(x).h),a=Math.min(...hs),z=Math.max(...hs);o=m.masak.map(x=>chipL(m,x)).join(' / ');pr='Rp '+fmt(a)+(z>a?' – '+fmt(z):'')}
   else{pr=m.jenis==='bebas'?'Harga diketik':'Rp '+fmt(m.harga)+(m.satuan==='kg'?' <em>/kg</em>':'');if(m.masak.length)o=m.masak.length<=3?m.masak.join(' / '):m.masak.length+' masakan'}
-  return `<button class="it" data-id="${m.id}"><b>${esc(m.nama)}</b>${o?`<small class="io">${esc(o)}</small>`:''}<span>${pr}</span></button>`};
+  return `<button class="it${m.hbx?' hbx':''}" data-id="${m.id}"><b>${esc(m.nama)}</b>${o?`<small class="io">${esc(o)}</small>`:''}<span>${pr}</span></button>`};
  $('#grid').innerHTML=(list.length?`<div class="grid">${list.map(card).join('')}`:'<div class="empty">Menu tidak ditemukan.</div><div class="grid">')+`<button class="it man" id="manual"><b>+ Item lain</b><span>Ketik nama &amp; harga</span></button></div>`;
 }
 $('#cats').onclick=e=>{
@@ -431,7 +440,18 @@ $('#grid').onclick=e=>{
  const b=e.target.closest('[data-id]');if(!b)return;const m=menu.find(x=>x.id===b.dataset.id);if(m)tapItem(m);
 };
 
+let hbc=Object.assign({nama:'',dari:'',sampai:'',on:false,pct:0,kats:[]},load('kn_hb',{}));
+function hbActive(){const d=today();return !!hbc.on&&(!hbc.dari||d>=hbc.dari)&&(!hbc.sampai||d<=hbc.sampai)}
+function effM(m){
+ if(!hbActive()||m.jenis==='nasi')return m;
+ const up=h=>Math.ceil(h*(1+(+hbc.pct||0)/100)/1000)*1000,inK=(+hbc.pct>0)&&(hbc.kats||[]).includes(m.kat),x={...m};
+ if(isPriced(m)){if(inK){x.masak=m.masak.map(s=>{const v=vp(s);return v.n+'='+up(v.h)});x.hbx=1}return x}
+ if(m.hb){x.harga=m.hb;x.hbx=1}else if(inK&&m.jenis!=='bebas'){x.harga=up(m.harga);x.hbx=1}
+ return x;
+}
+function renderHbTag(){const t=$('#hbtag');if(!t)return;const a=hbActive();t.hidden=!a;if(a)t.textContent='Harga '+(hbc.nama||'hari besar')}
 function tapItem(m){
+ m=effM(m);
  if(m.jenis==='bebas')return numpad({title:esc(m.nama),ok:'Tambah ke pesanan',fields:[{k:'h',label:'Harga',v:'',money:true}],onOk:o=>{if(o.h<=0){toast('Isi harganya');return false}addLine({...m,nq:true},[],1,o.h)}});
  if(m.jenis==='nasi')return nasi(m);
  if(m.masak.length)return pickStyle(m);
@@ -879,13 +899,35 @@ function renderMenuEd(){
  const qq=meQ.trim().toLowerCase();
  const list=menu.filter(m=>(qq?m.nama.toLowerCase().includes(qq):(!meCat||m.kat===meCat)));
  const row=m=>{const sub=m.jenis==='bebas'?'Harga diketik saat pesan':m.jenis==='nasi'?`Termos Rp ${fmt(m.porsi||5000)}/nasi · piring Rp ${fmt(m.piring||6000)}`:isPriced(m)?m.masak.map(x=>chipL(m,x)).join(' / '):[m.satuan==='kg'?'Per kg':'Per porsi',m.masak.length?(m.masak.length>3?m.masak.slice(0,3).join(', ')+' +'+(m.masak.length-3):m.masak.join(', ')):''].filter(Boolean).join(' · ');
-  return `<button class="mi${m.aktif?'':' off'}" data-mid="${m.id}"><span class="mn"><b>${esc(m.nama)}</b><small>${sub}${m.aktif?'':' · disembunyikan'}</small></span><span class="mp">${m.jenis==='bebas'?'—':isPriced(m)?(()=>{const h=m.masak.map(x=>vp(x).h),a=Math.min(...h),z=Math.max(...h);return 'Rp '+fmt(a)+(z>a?' – '+fmt(z):'')})():'Rp '+fmt(m.harga)}${m.satuan==='kg'?'<small>/kg</small>':''}</span></button>`};
+  return `<button class="mi${m.aktif?'':' off'}" data-mid="${m.id}"><span class="mn"><b>${esc(m.nama)}</b><small>${sub}${m.aktif?'':' · disembunyikan'}</small></span><span class="mp">${m.hb?'<small class="hbs">hari besar Rp '+fmt(m.hb)+'</small>':''}${m.jenis==='bebas'?'—':isPriced(m)?(()=>{const h=m.masak.map(x=>vp(x).h),a=Math.min(...h),z=Math.max(...h);return 'Rp '+fmt(a)+(z>a?' – '+fmt(z):'')})():'Rp '+fmt(m.harga)}${m.satuan==='kg'?'<small>/kg</small>':''}</span></button>`};
  const groups=(meCat&&!qq?[meCat]:cs).map(c=>{const it=list.filter(m=>m.kat===c);return it.length?`<div class="grp">${esc(c)}</div><div class="mgrp">${it.map(row).join('')}</div>`:''}).join('');
  $('#setpg').innerHTML=`<h2>Menu &amp; harga</h2>
+ <button class="card bl hbcard${hbActive()?' on':''}" id="hb-open" style="border:0"><span><b>Harga hari besar</b><br><span class="muted">${hbActive()?'AKTIF: '+esc(hbc.nama||'hari besar')+(hbc.sampai?' s/d '+dmy(hbc.sampai):''):hbc.on&&hbc.dari>today()?'Terjadwal: '+esc(hbc.nama||'')+' mulai '+dmy(hbc.dari):'Tidak aktif · harga normal'}</span></span><span class="r" style="font-size:26px;color:var(--sea)">›</span></button>
  <input class="search" id="me-q" type="search" placeholder="Cari menu…" value="${esc(meQ)}" autocomplete="off" style="margin-bottom:10px">
  <div id="me-dd" style="margin-bottom:6px">${ddHTML('Kategori',qq?'Hasil cari':(meCat||'Semua'),[{v:'',t:'Semua',n:menu.length,cur:meCat}].concat(cs.map(c=>({v:c,t:c,n:menu.filter(m=>m.kat===c).length,cur:meCat}))),ddM,'m')}</div>
  <div id="me-list">${groups||'<div class="empty">Menu tidak ditemukan.</div>'}</div>
  <div class="meadd"><button class="btn pri" id="me-add" style="width:100%">+ Tambah menu</button></div>`;
+}
+function hbModal(){
+ const list=menu.filter(m=>m.jenis!=='nasi'&&m.jenis!=='bebas'&&!isPriced(m));
+ const cs=allCats().filter(c=>list.some(m=>m.kat===c));
+ openM(mhead('Harga hari besar')+`<p class="hint">Selama tanggal ini kasir otomatis pakai harga di bawah. Setelah selesai, harga kembali normal sendiri.</p>
+ <label class="f"><span>Nama acara</span><input class="inp" id="hb-n" value="${esc(hbc.nama)}" placeholder="mis. Imlek, Lebaran, Natal"></label>
+ <div class="row"><label class="f"><span>Mulai</span><input class="inp" type="date" id="hb-d" value="${esc(hbc.dari)}"></label><label class="f"><span>Sampai</span><input class="inp" type="date" id="hb-s" value="${esc(hbc.sampai)}"></label></div>
+ <div class="f"><span class="lb">Harga baru <small class="muted">(kosongkan menu yang harganya tetap)</small></span>
+ ${cs.map(c=>`<div class="grp">${esc(c)}</div>`+list.filter(m=>m.kat===c).map(m=>`<div class="hbrow"><span><b>${esc(m.nama)}</b><small>Normal Rp ${fmt(m.harga)}${m.satuan==='kg'?'/kg':''}</small></span><div class="money sm"><span>Rp</span><input data-hbid="${m.id}" inputmode="numeric" value="${m.hb?fmt(m.hb):''}" placeholder="—"></div></div>`).join('')).join('')}</div>
+ <div class="row hbbtn">${hbc.on?'<button class="btn red" id="hb-off">Matikan</button>':''}<button class="btn pri" id="hb-ok">${hbc.on?'Simpan':'Aktifkan'}</button></div>`);
+ md.querySelectorAll('[data-hbid]').forEach(i=>{i.oninput=()=>{const n=num(i.value);i.value=n?fmt(n):''}});
+ const fin=t=>{save('kn_hb',hbc);sv.menu();closeM();renderSet();renderCats();renderGrid();renderHbTag();toast(t)};
+ md.onclick=e=>{
+  if(e.target.closest('#hb-off')){hbc.on=false;fin('Harga hari besar dimatikan, kembali harga normal');return}
+  if(e.target.closest('#hb-ok')){const n=$('#hb-n').value.trim(),d=$('#hb-d').value,sp=$('#hb-s').value;
+   if(!d||!sp){toast('Isi tanggal mulai dan sampai');return}if(sp<d){toast('Tanggal sampai lebih awal dari mulai');return}
+   let cnt=0;md.querySelectorAll('[data-hbid]').forEach(i=>{const m=menu.find(x=>x.id===i.dataset.hbid);if(!m)return;const h=num(i.value);if(h){m.hb=h;cnt++}else delete m.hb});
+   if(!cnt){toast('Isi harga baru minimal 1 menu');return}
+   Object.assign(hbc,{nama:n,dari:d,sampai:sp,pct:0,kats:[],on:true});
+   fin(hbActive()?'Harga '+(n||'hari besar')+' aktif ('+cnt+' menu)':'Harga '+(n||'hari besar')+' mulai '+dmy(d)+' ('+cnt+' menu)')}
+ };
 }
 function addMenuStart(){
  openM(mhead('Tambah menu')+`<p class="hint">Mau tambah apa?</p>
@@ -919,10 +961,12 @@ function editItem(id){
  const nasi=m.jenis==='nasi';let newKat=false;
  const draw=()=>{
   const ks=$('#e-kats')?.value;const keep={nama:$('#e-nama')?.value,harga:$('#e-harga')?.value,kat:ks===undefined?undefined:(ks==='__new'?($('#e-kat')?.value||''):ks)};
+  const khb=$('#e-hb')?.value;if(khb!==undefined)m.hb=num(khb);
   if(keep.nama!==undefined){m.nama=keep.nama;if(keep.harga!==undefined)m.harga=num(keep.harga);m.kat=keep.kat}
   openM(mhead(old?'Ubah menu':'Tambah menu')+`
   <label class="f"><span>Nama menu</span><input class="inp" id="e-nama" value="${esc(m.nama)}" placeholder="mis. Kepiting"></label>
   ${m.jenis==='bebas'?'':`<label class="f"><span>${nasi?'Harga termos 12 nasi (tampil di menu)':'Harga'}${m.satuan==='kg'?' per kg':''}</span><div class="money"><span>Rp</span><input id="e-harga" inputmode="numeric" value="${m.harga?fmt(m.harga):''}" placeholder="0"></div></label>`}
+  ${nasi||m.jenis==='bebas'||isPriced(m)?'':`<label class="f"><span>Harga hari besar (opsional)${m.satuan==='kg'?' per kg':''}</span><div class="money"><span>Rp</span><input id="e-hb" inputmode="numeric" value="${m.hb?fmt(m.hb):''}" placeholder="kosong = harga normal"></div></label>`}
   ${nasi?`<div class="row"><label class="f"><span>Termos, per nasi</span><div class="money"><span>Rp</span><input id="e-porsi" inputmode="numeric" value="${fmt(m.porsi||5000)}"></div></label><label class="f"><span>Per piring</span><div class="money"><span>Rp</span><input id="e-piring" inputmode="numeric" value="${fmt(m.piring||6000)}"></div></label></div>`:`
   <div class="f"><span class="lb">Dijual</span><div class="seg seg3"><button data-sat="porsi" class="${m.satuan!=='kg'&&m.jenis!=='bebas'?'on':''}">Per porsi</button><button data-sat="kg" class="${m.satuan==='kg'?'on':''}">Per kg</button><button data-sat="bebas" class="${m.jenis==='bebas'?'on':''}">Harga diketik</button></div></div>`}
   ${(()=>{const cs=allCats(),known=cs.includes(m.kat)&&!newKat;return `<label class="f"><span>Kategori</span><select class="inp sel" id="e-kats">${cs.map(c=>`<option value="${esc(c)}"${known&&c===m.kat?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new"${known?'':' selected'}>+ Kategori baru (ketik)…</option></select></label>
@@ -945,6 +989,7 @@ function editItem(id){
     if($('#e-one')){if($('#e-grp')?.checked)m.jenis='grup';else if($('#e-one').checked)m.jenis='satu';else if(m.jenis==='satu'||m.jenis==='grup')delete m.jenis}
     m.nama=$('#e-nama').value.trim();m.harga=m.jenis==='bebas'?0:num($('#e-harga').value);m.kat=($('#e-kats').value==='__new'?($('#e-kat')?.value||'').trim():$('#e-kats').value)||'Lain-lain';m.aktif=$('#e-aktif').checked;
     if(nasi){m.porsi=num($('#e-porsi').value)||5000;m.piring=num($('#e-piring').value)||6000}
+    if($('#e-hb')){const h=num($('#e-hb').value);if(h)m.hb=h;else delete m.hb}
     if(!m.nama){toast('Isi nama menu');return}if(!m.harga&&m.jenis!=='bebas'){toast('Isi harganya');return}
     if(old)Object.assign(old,m);else menu.push(m);
     sv.menu();closeM();renderSet();renderCats();renderGrid();toast(m.nama+' disimpan');
@@ -978,6 +1023,7 @@ setp.addEventListener('click',async e=>{
  if(id==='s-menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0;return}
  if(id==='me-back'){setSub='';renderSet();return}
  if(id==='me-add'){addMenuStart();return}
+ if(id==='hb-open'){hbModal();return}
  if(id==='s-test')printNota({head:set.judul,slogan:set.slogan,body:HR+'\n'+lr('Tes printer','OK')+'\n'+lr('Lebar 58mm','32 huruf')+'\n'+'12345678901234567890123456789012'+'\n'+HR,foot:set.bawah});
  if(id==='s-qdel'){set.qris='';sv.set();renderSet()}
  if(id==='n-add'){const n=$('#n-nama').value.trim(),h=num($('#n-harga').value);if(!n||!h){toast('Isi nama dan harga');return}
@@ -992,10 +1038,10 @@ async function post(body){if(!set.url||!navigator.onLine)return null;try{const r
 async function syncMenu(){
  if(!set.url||!navigator.onLine)return;
  const lt=load('kn_menuts',0);
- if(load('kn_menudirty',false)){const r=await post({action:'saveMenu',menu,ts:lt});conn=!!(r&&r.ok);if(conn){save('kn_menudirty',false);menuSyncAt=Date.now()}renderStat();return}
+ if(load('kn_menudirty',false)){const r=await post({action:'saveMenu',menu:[...menu,{id:'__cfg',nama:'__cfg',kat:'',harga:0,satuan:'porsi',masak:[],aktif:false,cfg:hbc}],ts:lt});conn=!!(r&&r.ok);if(conn){save('kn_menudirty',false);menuSyncAt=Date.now()}renderStat();return}
  const r=await post({action:'getMenu'});conn=!!(r&&r.ok);renderStat();if(!conn)return;
- if(!r.menu||!r.menu.length||(!r.ts&&lt)){save('kn_menudirty',true);return syncMenu()}
- if((r.ts||0)>lt){menu=r.menu;save('kn_menu',menu);save('kn_menuts',r.ts);renderCats();renderGrid();if(view==='menu')renderSet();toast('Menu diperbarui dari HP lain')}
+ if(!r.menu||!r.menu.filter(x=>x.id!=='__cfg').length||(!r.ts&&lt)){save('kn_menudirty',true);return syncMenu()}
+ if((r.ts||0)>lt){const c=r.menu.find(x=>x.id==='__cfg');if(c&&c.cfg){hbc=Object.assign(hbc,c.cfg);save('kn_hb',hbc)}menu=r.menu.filter(x=>x.id!=='__cfg');save('kn_menu',menu);renderHbTag();save('kn_menuts',r.ts);renderCats();renderGrid();if(view==='menu')renderSet();toast('Menu diperbarui dari HP lain')}
  menuSyncAt=Date.now();renderStat();
 }
 function statHTML(){
@@ -1026,7 +1072,7 @@ function renderSync(){
  $('#synctx').textContent=!on?'Offline':syncing?'Mengirim…':(set.url&&pend?pend+' antre':'Online');
 }
 addEventListener('online',()=>{sync();syncMenu()});addEventListener('offline',renderSync);
-setInterval(()=>{sync();syncMenu()},60000);setTimeout(syncMenu,2500);
+setInterval(()=>{sync();syncMenu();renderHbTag()},60000);setTimeout(syncMenu,2500);
 
 /* ---------- Navigasi ---------- */
 const PIN_H='85d6385b945c0d602103db39b0b654b2af93b5127938e26a959c123f0789b948';
@@ -1052,7 +1098,7 @@ function go(v){
  document.body.classList.toggle('inkasir',v==='kasir');
  if(v==='bon')renderBon();if(v==='hist')renderHist();if(v==='set'){setSub='';renderSet()}if(v==='menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0}}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
-function renderAll(){renderCats();renderGrid();renderCart();renderSync();if(view==='bon')renderBon()}
+function renderAll(){renderHbTag();renderCats();renderGrid();renderCart();renderSync();if(view==='bon')renderBon()}
 renderAll();sync();
 let swReg=null;
 try{if('serviceWorker' in navigator&&/github\.io$|localhost/.test(location.hostname))navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{})}catch(e){}
