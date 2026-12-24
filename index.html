@@ -302,7 +302,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.0.2';
+const APP_V='4.0.3';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -1078,7 +1078,7 @@ setp.addEventListener('click',async e=>{
 /* ---------- Sinkron Google Sheets ---------- */
 let menuT,conn=null,menuSyncAt=0;
 let keyBad=false;
-async function post(body){if(!set.url||!navigator.onLine)return null;try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify({...body,key:set.kunci||''})});const j=await r.json();keyBad=j&&j.error==='kunci';return j}catch(e){return null}}
+async function post(body){if(!set.url||!navigator.onLine)return null;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify({...body,key:set.kunci||''}),signal:ac.signal});clearTimeout(to);const j=await r.json();keyBad=j&&j.error==='kunci';return j}catch(e){return null}}
 async function syncMenu(){
  if(!set.url||!navigator.onLine)return;
  const lt=load('kn_menuts',0);
