@@ -301,7 +301,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='3.9.0';
+const APP_V='3.9.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -711,7 +711,7 @@ const dmy=d=>{const [y,m,dd]=d.split('-');return dd+'/'+m+'/'+y.slice(2)};
 function notaData(b,T){
  const items=T?T.items:b.items.map(l=>({nama:l.nama,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',tot:l.tot||0,q:l.q,harga:l.harga,sub:lineTot(l)}));
  const L=[HR];
- L.push(lr('No: '+(T?T.no:'-'),dmy(T?T.tgl:today())+' '+(T?T.jam:nowT())));
+ L.push(lr('Tanggal',dmy(T?T.tgl:today())+' '+(T?T.jam:nowT())));
  const lab=T?T.label:b.label;if(lab)L.push(...wrap('Meja/Nama: '+lab));
  L.push(HR);
  const one=i=>{if(i.nq){const w=wrap(i.nama,W-12);w.slice(0,-1).forEach(x=>L.push(x));L.push(lr(w[w.length-1],fmt(i.sub)))}else{L.push(...wrap(i.nama));L.push(lr(' '+(i.sat==='kg'?fmtW(i.q)+'kg':i.q)+(i.tot?'':' x '+fmt(i.harga)),fmt(i.sub)))}
@@ -749,9 +749,9 @@ function escpos(n,k=1){
 function printWithCopy(n,no){
  printNota(n,1);
  setTimeout(()=>{
-  openM(mhead('Nota tamu dicetak')+`<p class="hint" style="font-size:16px">Cetak salinan nota ${esc(no||'')} untuk simpanan?</p>
+  openM(mhead('Nota tamu dicetak')+`<p class="hint" style="font-size:16px">Cetak salinan untuk simpanan?</p>
   <div class="row"><button class="btn ghost" id="cp-no">Tidak</button><button class="btn pri" id="cp-yes">Cetak salinan</button></div>`);
-  $('#cp-no').onclick=()=>{closeM();toast('Transaksi '+(no||'')+' selesai')};
+  $('#cp-no').onclick=()=>{closeM();toast('Transaksi selesai')};
   $('#cp-yes').onclick=()=>{closeM();printNota({...n,body:n.body+'\n'+ctr('** SALINAN **')},1);toast('Salinan dicetak')};
  },600);
 }
