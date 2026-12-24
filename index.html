@@ -214,6 +214,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .hbbtn{position:sticky;bottom:-16px;background:#fff;padding:12px 0 4px;margin-top:8px}
 .mhd{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.mhd summary{font-weight:650;cursor:pointer;min-height:32px}
 .mhd.sub{margin:0 0 8px 12px;padding:4px 10px}.mhd.sub summary{font-size:14px;color:var(--sea)}
+.hbrow.sub{padding-left:14px}.hbrow.sub span{font-size:15px}
 .hbs{display:block;font-size:12px;color:#b06d00;font-weight:700;text-align:right}
 .miss{background:#fff1d6;border:2px solid #ffb340;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px;color:#6b4300}
 .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
@@ -301,7 +302,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='3.9.2';
+const APP_V='4.0.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -324,7 +325,7 @@ const SPEC=[
 ['Udang','Seafood',250000,'kg','Merica|Mentega|Steam|Saus Chili|Saus Tomat|Steam Jahe|Tepung|Goreng Asam|Telur Asin (Tumis)'],
 ['Sotong','Seafood',35000,'porsi','Steam|Goreng Tepung|Goreng Asam|Mentega|Pedas|Saus Chili|Tomat|Telur Asin (Tumis)'],
 ['Kapis','Seafood',80000,'kg','Steam|Saus Chili|Saus Tomat'],
-['Gong-Gong','Seafood',60000,'porsi','Steam=60000|Kecap=80000|Taucio=80000'],
+['Gong-Gong Steam','Seafood',60000,'porsi'],['Gong-Gong Kecap','Seafood',80000,'porsi'],['Gong-Gong Taucio','Seafood',80000,'porsi'],
 ['Kerapu Hitam','Ikan',340000,'kg',IKAN],['Kerapu Merah','Ikan',450000,'kg',IKAN],['Bawal','Ikan',250000,'kg',IKAN],['Kakap','Ikan',280000,'kg',IKAN],
 ['Kangkung','Sayuran',25000,'porsi','Terasi|Polos|Taucio'],['Kailen','Sayuran',35000,'porsi','Seafood|Polos'],['Cap Cay','Sayuran',35000,'porsi','Seafood|Polos'],['Toge','Sayuran',30000,'porsi','Ikan Asin|Polos|Seafood'],
 ['Ayam Goreng Bawang Putih','Ayam',70000,'porsi'],
@@ -357,6 +358,9 @@ if(!load('kn_mig_saus',0)){let ch=false;menu.forEach(m=>{if(addSaus(m))ch=true})
 if(!load('kn_mig_stm',0)){let ch=mergePriced('Gong-Gong',[['Gong-Gong Steam','Steam'],['Gong-Gong Kecap','Kecap'],['Gong-Gong Taucio','Taucio']]);
  menu.filter(m=>m.kat==='Seafood'&&m.masak.length&&!m.masak.every(x=>/=\s*\d+$/.test(x))&&!m.masak.some(x=>x.toLowerCase()==='steam')).forEach(m=>{m.masak.splice(1,0,'Steam');ch=true});
  if(ch){save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true)}save('kn_mig_stm',1)}
+if(!load('kn_mig_gg2',0)){const g=menu.find(m=>m.nama==='Gong-Gong'&&m.masak.length&&m.masak.every(x=>/=\s*\d+$/.test(x)));
+ if(g){const i=menu.indexOf(g);const parts=g.masak.map((x,k)=>{const r=/^(.*\S)\s*=\s*(\d+)$/.exec(x);return {id:k?'gg'+k+Date.now().toString(36):g.id,nama:'Gong-Gong '+r[1],kat:g.kat,harga:+r[2],satuan:'porsi',masak:[],aktif:g.aktif,...(g.mhb&&g.mhb[r[1]]?{hb:g.mhb[r[1]]}:{})}});
+  menu.splice(i,1,...parts);save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true)}save('kn_mig_gg2',1)}
 if(!load('kn_mig_kapis',0)){const k=menu.find(m=>m.nama==='Kapis');if(k&&k.satuan!=='kg'){k.satuan='kg';save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true)}save('kn_mig_kapis',1)}
 if(!load('kn_mig_grp',0)){let ch=false;
  [['Minuman Kaleng',['Teh Bunga (Kaleng)','Cincau (Kaleng)','Soya Kundur (Kaleng)','AW (Kaleng)','100 Plus (Kaleng)','Sarsi (Kaleng)']],['Minuman Botol',['Pokka (Botol)','Nii Green Tea (Botol)','Pocari Sweat (Botol)']]].forEach(([n,l])=>{
@@ -448,7 +452,7 @@ function hbActive(){const d=today();return !!hbc.on&&(!hbc.dari||d>=hbc.dari)&&(
 function effM(m){
  if(!hbActive()||m.jenis==='nasi')return m;
  const up=h=>Math.ceil(h*(1+(+hbc.pct||0)/100)/1000)*1000,inK=(+hbc.pct>0)&&(hbc.kats||[]).includes(m.kat),x={...m};
- if(isPriced(m)){if(inK){x.masak=m.masak.map(s=>{const v=vp(s);return v.n+'='+up(v.h)});x.hbx=1}return x}
+ if(isPriced(m)){if(m.mhb&&Object.keys(m.mhb).length){x.masak=m.masak.map(s=>{const v=vp(s);return m.mhb[v.n]?v.n+'='+m.mhb[v.n]:s});x.hbx=1}else if(inK){x.masak=m.masak.map(s=>{const v=vp(s);return v.n+'='+up(v.h)});x.hbx=1}return x}
  if(m.hb){x.harga=m.hb;x.hbx=1}else if(inK&&m.jenis!=='bebas'){x.harga=up(m.harga);x.hbx=1}
  return x;
 }
@@ -880,16 +884,19 @@ function delTx(list){
 }
 $('#histpg').onclick=e=>{
  const ha=e.target.closest('#hall');
+ if(ha&&Date.now()>unlockUntil){askPin(()=>{renderHist();toast('PIN benar. Tekan lagi Hapus semua riwayat.')});return}
  if(ha){if(!ha.dataset.c){ha.dataset.c=1;ha.textContent='Ketuk sekali lagi: hapus SEMUA riwayat';setTimeout(()=>{if(ha.isConnected){delete ha.dataset.c;ha.textContent='Hapus semua riwayat'}},4000);return}
   delTx(tx.filter(t=>!t.hidden));save('kn_seq',{d:'',n:0});renderHist();toast('Semua riwayat dihapus');return}
- const b=e.target.closest('[data-t]');if(!b)return;const T=tx.find(t=>t.id===b.dataset.t);if(!T)return;
+ const b=e.target.closest('[data-t]');if(!b)return;const T=tx.find(t=>t.id===b.dataset.t);if(!T)return;openTx(T);
+};
+function openTx(T){
  const n=notaData(null,T);
  showNota(n,'Nota '+esc(T.no),`<div id="vz">${T.status!=='BATAL'?'<button class="btn sea" id="ve" style="width:100%;margin-bottom:10px">Edit pesanan</button>':''}<div class="row" style="margin-bottom:10px">${T.status!=='BATAL'?'<button class="btn red" id="vd">Batalkan</button>':''}<button class="btn red" id="vh">Hapus nota</button></div></div>`,1);
  const ve=$('#ve');if(ve)ve.onclick=()=>{$('#vz').innerHTML=`<p class="hint">Buka lagi nota ${esc(T.no)}${T.label?' ('+esc(T.label)+')':''} untuk ditambah atau diubah? Setelah itu bayar ulang; nomor nota tetap ${esc(T.no)} dan tanggalnya tetap ${dmy(T.tgl)} ${esc(T.jam)}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="en">Tidak</button><button class="btn sea" id="ey">Ya, edit</button></div>`;
   $('#en').onclick=()=>closeM();$('#ey').onclick=()=>{closeM();reopenTx(T)}};
- $('#vh').onclick=()=>{$('#vz').innerHTML=`<p class="hint">Hapus nota ${esc(T.no)} dari riwayat? Nota hilang dari aplikasi${T.synced?' dan ditandai BATAL di Google Sheet supaya tidak masuk laporan':''}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="hn">Tidak</button><button class="btn red" id="hy">Ya, hapus</button></div>`;
+ $('#vh').onclick=()=>{if(Date.now()>unlockUntil)return askPin(()=>{openTx(T);$('#vh').click()});$('#vz').innerHTML=`<p class="hint">Hapus nota ${esc(T.no)} dari riwayat? Nota hilang dari aplikasi${T.synced?' dan ditandai BATAL di Google Sheet supaya tidak masuk laporan':''}.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="hn">Tidak</button><button class="btn red" id="hy">Ya, hapus</button></div>`;
   $('#hn').onclick=()=>closeM();$('#hy').onclick=()=>{delTx([T]);closeM();renderHist();toast('Nota '+T.no+' dihapus')}};
- const vd=$('#vd');if(vd)vd.onclick=()=>{$('#vz').innerHTML=`<p class="hint">Yakin batalkan nota ${esc(T.no)}? Nota tetap tersimpan dengan tanda Batal dan tidak dihitung di total.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="vn">Tidak</button><button class="btn red" id="vy">Ya, batalkan</button></div>`;
+ const vd=$('#vd');if(vd)vd.onclick=()=>{if(Date.now()>unlockUntil)return askPin(()=>{openTx(T);$('#vd').click()});$('#vz').innerHTML=`<p class="hint">Yakin batalkan nota ${esc(T.no)}? Nota tetap tersimpan dengan tanda Batal dan tidak dihitung di total.</p><div class="row" style="margin-bottom:10px"><button class="btn ghost" id="vn">Tidak</button><button class="btn red" id="vy">Ya, batalkan</button></div>`;
   $('#vn').onclick=()=>closeM();$('#vy').onclick=()=>{T.status='BATAL';T.synced=false;sv.tx();closeM();renderHist();sync();toast('Nota '+T.no+' dibatalkan')}};
 };
 
@@ -911,6 +918,7 @@ function renderSet(){
  ${set.qris?`<div class="qris"><img src="${set.qris}" alt="QRIS"></div><button class="btn red" id="s-qdel" style="width:100%;margin-bottom:10px">Hapus gambar QRIS</button>`:'<p class="hint">Kalau punya QRIS, pasang fotonya di sini supaya muncul saat pembayaran QRIS.</p>'}
  <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;width:100%">Pilih foto QRIS<input type="file" accept="image/*" id="s-qris" hidden></label>
  <h3>Google Sheets</h3>
+ <label class="f"><span>Kode rahasia Sheet (sama dengan di Apps Script)</span><input class="inp" id="s-kunci" value="${esc(set.kunci||'')}" autocapitalize="characters" autocomplete="off" placeholder="8 huruf/angka"></label>
  <div class="card" id="s-stat">${statHTML()}</div>
  <h3>Cadangan data</h3>
  <div class="row" style="margin-bottom:8px"><button class="btn ghost" id="s-exp">Simpan cadangan</button><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">Pulihkan<input type="file" accept=".json,application/json" id="s-imp" hidden></label></div>
@@ -934,13 +942,13 @@ function renderMenuEd(){
  <div class="meadd"><button class="btn pri" id="me-add" style="width:100%">+ Tambah menu</button></div>`;
 }
 function hbModal(){
- const list=menu.filter(m=>m.jenis!=='nasi'&&m.jenis!=='bebas'&&!isPriced(m));
+ const list=menu.filter(m=>m.jenis!=='nasi'&&m.jenis!=='bebas');
  const cs=allCats().filter(c=>list.some(m=>m.kat===c));
  openM(mhead('Harga hari besar')+`<p class="hint">Selama tanggal ini kasir otomatis pakai harga di bawah. Setelah selesai, harga kembali normal sendiri.</p>
  <label class="f"><span>Nama acara</span><input class="inp" id="hb-n" value="${esc(hbc.nama)}" placeholder="mis. Imlek, Lebaran, Natal"></label>
  <div class="row"><label class="f"><span>Mulai</span><input class="inp" type="date" id="hb-d" value="${esc(hbc.dari)}"></label><label class="f"><span>Sampai</span><input class="inp" type="date" id="hb-s" value="${esc(hbc.sampai)}"></label></div>
  <div class="f"><span class="lb">Harga baru <small class="muted">(kosongkan menu yang harganya tetap)</small></span>
- ${cs.map(c=>`<div class="grp">${esc(c)}</div>`+list.filter(m=>m.kat===c).map(m=>`<div class="hbrow"><span><b>${esc(m.nama)}</b><small>Normal Rp ${fmt(m.harga)}${m.satuan==='kg'?'/kg':''}</small></span><div class="money sm"><span>Rp</span><input data-hbid="${m.id}" inputmode="numeric" value="${m.hb?fmt(m.hb):''}" placeholder="—"></div></div>${m.masak.length?`<details class="mhd sub"${m.mhb&&Object.keys(m.mhb).length?' open':''}><summary>Beda per masakan</summary>${m.masak.map(x=>`<div class="hbrow"><span>${esc(x)}</span><div class="money sm"><span>Rp</span><input data-hbm="${m.id}" data-hbk="${esc(x)}" inputmode="numeric" value="${m.mhb&&m.mhb[x]?fmt(m.mhb[x]):''}" placeholder="ikut atas"></div></div>`).join('')}</details>`:''}`).join('')).join('')}</div>
+ ${cs.map(c=>`<div class="grp">${esc(c)}</div>`+list.filter(m=>m.kat===c).map(m=>isPriced(m)?`<div class="hbrow"><span><b>${esc(m.nama)}</b><small>harga per pilihan</small></span></div>${m.masak.map(x=>{const v=vp(x);return `<div class="hbrow sub"><span>${esc(chipL(m,x))}<small>Normal Rp ${fmt(v.h)}</small></span><div class="money sm"><span>Rp</span><input data-hbm="${m.id}" data-hbk="${esc(v.n)}" inputmode="numeric" value="${m.mhb&&m.mhb[v.n]?fmt(m.mhb[v.n]):''}" placeholder="—"></div></div>`}).join('')}`:`<div class="hbrow"><span><b>${esc(m.nama)}</b><small>Normal Rp ${fmt(m.harga)}${m.satuan==='kg'?'/kg':''}</small></span><div class="money sm"><span>Rp</span><input data-hbid="${m.id}" inputmode="numeric" value="${m.hb?fmt(m.hb):''}" placeholder="—"></div></div>${m.masak.length?`<details class="mhd sub"${m.mhb&&Object.keys(m.mhb).length?' open':''}><summary>Beda per masakan</summary>${m.masak.map(x=>`<div class="hbrow"><span>${esc(x)}</span><div class="money sm"><span>Rp</span><input data-hbm="${m.id}" data-hbk="${esc(x)}" inputmode="numeric" value="${m.mhb&&m.mhb[x]?fmt(m.mhb[x]):''}" placeholder="ikut atas"></div></div>`).join('')}</details>`:''}`).join('')).join('')}</div>
  <div class="row hbbtn">${hbc.on?'<button class="btn red" id="hb-off">Matikan</button>':''}<button class="btn pri" id="hb-ok">${hbc.on?'Simpan':'Aktifkan'}</button></div>`);
  md.querySelectorAll('[data-hbid],[data-hbm]').forEach(i=>{i.oninput=()=>{const n=num(i.value);i.value=n?fmt(n):''}});
  const fin=t=>{save('kn_hb',hbc);sv.menu();closeM();renderSet();renderCats();renderGrid();renderHbTag();toast(t)};
@@ -949,6 +957,7 @@ function hbModal(){
   if(e.target.closest('#hb-ok')){const n=$('#hb-n').value.trim(),d=$('#hb-d').value,sp=$('#hb-s').value;
    if(!d||!sp){toast('Isi tanggal mulai dan sampai');return}if(sp<d){toast('Tanggal sampai lebih awal dari mulai');return}
    let cnt=0;md.querySelectorAll('[data-hbid]').forEach(i=>{const m=menu.find(x=>x.id===i.dataset.hbid);if(!m)return;const h=num(i.value);if(h){m.hb=h;cnt++}else delete m.hb;delete m.mhb});
+   list.filter(isPriced).forEach(m=>delete m.mhb);
    md.querySelectorAll('[data-hbm]').forEach(i=>{const m=menu.find(x=>x.id===i.dataset.hbm);if(!m)return;const h=num(i.value);if(h){m.mhb=m.mhb||{};m.mhb[i.dataset.hbk]=h;cnt++}});
    if(!cnt){toast('Isi harga baru minimal 1 menu');return}
    Object.assign(hbc,{nama:n,dari:d,sampai:sp,pct:0,kats:[],on:true});
@@ -1038,6 +1047,7 @@ const setp=$('#setpg');
 setp.addEventListener('change',e=>{
  const el=e.target,id=el.id;
  if(id==='s-termos'||id==='s-piring'){const n=menu.find(m=>m.jenis==='nasi');if(!n)return;if(id==='s-termos')n.porsi=num(el.value);else n.piring=num(el.value);sv.menu();renderSet();toast('Tersimpan');return}
+ if(id==='s-kunci'){set.kunci=el.value.trim().toUpperCase();sv.set();conn=null;renderStat();post({action:'ping'}).then(r=>{conn=!!(r&&r.ok);renderStat();toast(conn?'Terhubung ke Google Sheets':keyBad?'Kode rahasia salah':'Belum bisa terhubung');if(conn){sync();syncMenu()}});return}
  if(['s-judul','s-slogan','s-bawah','s-cetak','s-bulat','s-dev','s-url'].includes(id)){set[id.slice(2)]=id==='s-dev'?(el.value.trim().toUpperCase()||'A'):el.value.trim();sv.set();if(id==='s-bulat')renderCart();if(id==='s-url'){conn=null;renderStat();post({action:'ping'}).then(r=>{conn=!!(r&&r.ok);renderStat();toast(conn?'Terhubung ke Google Sheets':'Belum bisa terhubung. Cek link dan internet.');if(conn){sync();syncMenu()}})}toast('Tersimpan');return}
  if(id==='s-qris'&&el.files[0]){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,700/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);set.qris=c.toDataURL('image/jpeg',.85);sv.set();renderSet();toast('QRIS dipasang')};img.src=r.result};r.readAsDataURL(el.files[0]);return}
  if(id==='s-imp'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.menu)menu=d.menu;if(d.set){set=Object.assign({},DEFSET,d.set);set.url=SHEET_URL}if(d.tx){const ids=new Set(tx.map(t=>t.id));d.tx.forEach(t=>{if(!ids.has(t.id))tx.push(t)})}sv.menu();sv.set();sv.tx();renderAll();toast('Data dipulihkan')}catch(err){toast('File cadangan tidak valid')}};r.readAsText(el.files[0]);return}
@@ -1067,7 +1077,8 @@ setp.addEventListener('click',async e=>{
 
 /* ---------- Sinkron Google Sheets ---------- */
 let menuT,conn=null,menuSyncAt=0;
-async function post(body){if(!set.url||!navigator.onLine)return null;try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify(body)});return await r.json()}catch(e){return null}}
+let keyBad=false;
+async function post(body){if(!set.url||!navigator.onLine)return null;try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify({...body,key:set.kunci||''})});const j=await r.json();keyBad=j&&j.error==='kunci';return j}catch(e){return null}}
 async function syncMenu(){
  if(!set.url||!navigator.onLine)return;
  const lt=load('kn_menuts',0);
@@ -1080,7 +1091,7 @@ async function syncMenu(){
 function statHTML(){
  if(!set.url)return '<span class="muted">Belum disambungkan. Tempel link Apps Script di atas.</span>';
  const pend=tx.filter(t=>!t.synced).length;
- const c=!navigator.onLine?'<b style="color:#b3261e">Offline</b> · data dikirim begitu ada internet':conn===null?'Mengecek koneksi…':conn?'<b style="color:var(--ok)">Terhubung ✓</b>':'<b style="color:#b3261e">Belum terhubung</b> · cek lagi linknya';
+ const c=!navigator.onLine?'<b style="color:#b3261e">Offline</b> · data dikirim begitu ada internet':conn===null?'Mengecek koneksi…':conn?'<b style="color:var(--ok)">Terhubung ✓</b>':keyBad?'<b style="color:#b3261e">Kode rahasia salah atau belum diisi</b>':'<b style="color:#b3261e">Belum terhubung</b> · cek internet';
  return c+'<br><span class="muted">'+(pend?pend+' nota menunggu dikirim':'Semua nota sudah terkirim')+' · menu '+(load('kn_menudirty',false)?'menunggu dikirim':'tersinkron otomatis')+'</span>';
 }
 function renderStat(){const e=$('#s-stat');if(e)e.innerHTML=statHTML()}
@@ -1094,7 +1105,7 @@ async function sync(manual){
  const pend=tx.filter(t=>!t.synced);if(!pend.length){if(manual)toast('Semua sudah terkirim');return}
  if(!navigator.onLine){if(manual)toast('Tidak ada internet');return}
  syncing=true;renderSync();
- try{const r=await fetch(set.url,{method:'POST',body:JSON.stringify({action:'tx',data:pend.map(({synced,...t})=>t)})});const j=await r.json();
+ try{const j=await post({action:'tx',data:pend.map(({synced,...t})=>t)});if(!j)throw 0;
   conn=!!j.ok;if(j.ok){const ids=new Set(j.ids);tx.forEach(t=>{if(ids.has(t.id))t.synced=true});tx=tx.filter(t=>!(t.hidden&&t.synced));sv.tx();if(manual)toast(ids.size+' nota terkirim')}}
  catch(e){if(manual)toast('Gagal kirim, dicoba lagi nanti')}
  syncing=false;renderSync();renderStat();if(view==='hist')renderHist();
