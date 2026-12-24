@@ -302,7 +302,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.0.0';
+const APP_V='4.0.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -918,7 +918,7 @@ function renderSet(){
  ${set.qris?`<div class="qris"><img src="${set.qris}" alt="QRIS"></div><button class="btn red" id="s-qdel" style="width:100%;margin-bottom:10px">Hapus gambar QRIS</button>`:'<p class="hint">Kalau punya QRIS, pasang fotonya di sini supaya muncul saat pembayaran QRIS.</p>'}
  <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;width:100%">Pilih foto QRIS<input type="file" accept="image/*" id="s-qris" hidden></label>
  <h3>Google Sheets</h3>
- <label class="f"><span>Kode rahasia Sheet (sama dengan di Apps Script)</span><input class="inp" id="s-kunci" value="${esc(set.kunci||'')}" autocapitalize="characters" autocomplete="off" placeholder="8 huruf/angka"></label>
+ <label class="f"><span>Kode rahasia Sheet (sama dengan di Apps Script)</span><input class="inp" id="s-kunci" value="${esc(set.kunci||'')}" autocapitalize="none" autocomplete="off" placeholder="Kode rahasia"></label>
  <div class="card" id="s-stat">${statHTML()}</div>
  <h3>Cadangan data</h3>
  <div class="row" style="margin-bottom:8px"><button class="btn ghost" id="s-exp">Simpan cadangan</button><label class="btn ghost" style="display:flex;align-items:center;justify-content:center">Pulihkan<input type="file" accept=".json,application/json" id="s-imp" hidden></label></div>
@@ -1047,7 +1047,7 @@ const setp=$('#setpg');
 setp.addEventListener('change',e=>{
  const el=e.target,id=el.id;
  if(id==='s-termos'||id==='s-piring'){const n=menu.find(m=>m.jenis==='nasi');if(!n)return;if(id==='s-termos')n.porsi=num(el.value);else n.piring=num(el.value);sv.menu();renderSet();toast('Tersimpan');return}
- if(id==='s-kunci'){set.kunci=el.value.trim().toUpperCase();sv.set();conn=null;renderStat();post({action:'ping'}).then(r=>{conn=!!(r&&r.ok);renderStat();toast(conn?'Terhubung ke Google Sheets':keyBad?'Kode rahasia salah':'Belum bisa terhubung');if(conn){sync();syncMenu()}});return}
+ if(id==='s-kunci'){set.kunci=el.value.trim();sv.set();conn=null;renderStat();post({action:'ping'}).then(r=>{conn=!!(r&&r.ok);renderStat();toast(conn?'Terhubung ke Google Sheets':keyBad?'Kode rahasia salah':'Belum bisa terhubung');if(conn){sync();syncMenu()}});return}
  if(['s-judul','s-slogan','s-bawah','s-cetak','s-bulat','s-dev','s-url'].includes(id)){set[id.slice(2)]=id==='s-dev'?(el.value.trim().toUpperCase()||'A'):el.value.trim();sv.set();if(id==='s-bulat')renderCart();if(id==='s-url'){conn=null;renderStat();post({action:'ping'}).then(r=>{conn=!!(r&&r.ok);renderStat();toast(conn?'Terhubung ke Google Sheets':'Belum bisa terhubung. Cek link dan internet.');if(conn){sync();syncMenu()}})}toast('Tersimpan');return}
  if(id==='s-qris'&&el.files[0]){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,700/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);set.qris=c.toDataURL('image/jpeg',.85);sv.set();renderSet();toast('QRIS dipasang')};img.src=r.result};r.readAsDataURL(el.files[0]);return}
  if(id==='s-imp'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.menu)menu=d.menu;if(d.set){set=Object.assign({},DEFSET,d.set);set.url=SHEET_URL}if(d.tx){const ids=new Set(tx.map(t=>t.id));d.tx.forEach(t=>{if(!ids.has(t.id))tx.push(t)})}sv.menu();sv.set();sv.tx();renderAll();toast('Data dipulihkan')}catch(err){toast('File cadangan tidak valid')}};r.readAsText(el.files[0]);return}
