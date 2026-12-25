@@ -304,7 +304,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.2.3';
+const APP_V='4.3.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -489,7 +489,7 @@ function pickStyle(m){
  let sel=[],qn=1;const kg=m.satuan==='kg',pr=isPriced(m),one=m.jenis==='satu'||pr;
  const draw=()=>{
   openM(mhead(esc(m.nama)+(pr?'':` <span class="muted">Rp ${fmt(m.harga)}${m.satuan==='kg'?'/kg':''}</span>`))+
-  `<p class="hint">${one?'Pilih salah satu.':'Pilih masakan. Boleh 2 (dibagi dua), mis. Merica/Mentega.'}</p>
+  `<p class="hint">${one?'Pilih salah satu.':'Pilih masakan. Boleh lebih dari satu (dibagi), mis. Merica/Mentega/Steam. Ketuk lagi untuk batal.'}</p>
   <div class="styles">${m.masak.map(s=>`<button class="chip${sel.includes(s)?' on':''}" data-s="${esc(s)}">${sel.includes(s)&&sel.length>1?(sel.indexOf(s)+1)+'. ':''}${esc(chipL(m,s))}${vp(s)?' · Rp '+fmt(vp(s).h):(!pr&&priceFor(m,[s])!==m.harga?' · Rp '+fmt(priceFor(m,[s])):'')}</button>`).join('')}</div>
   ${kg?'':`<p class="hint" style="margin-bottom:6px">${pr?'Jumlah':'Jumlah porsi'}</p><div class="qgrid sm">${[1,2,3,4,5,6,7,8].map(n=>`<button data-qn="${n}" class="${qn===n?'on':''}">${n}</button>`).join('')}</div>
   <button class="btn ghost" id="qty9" style="width:100%;margin-bottom:12px">${qn>8?'Jumlah: <b>'+qn+'</b> · ubah':'Ketik jumlah (lebih dari 8)'}</button>`}
@@ -498,7 +498,7 @@ function pickStyle(m){
    const c=e.target.closest('[data-s]');
    const qb=e.target.closest('[data-qn]');if(qb){qn=+qb.dataset.qn;draw();return}
    if(e.target.closest('#qty9')){const keep=sel.slice();numpad({title:esc(m.nama)+' · jumlah',ok:'Pakai jumlah ini',fields:[{k:'q',label:'Jumlah',v:'',unit:pr?'':'porsi',pre:[10,12,15,20,25,30]}],onOk:o=>{if(o.q<=0){toast('Isi jumlahnya');return false}qn=Math.round(o.q);sel=keep;setTimeout(draw,0)}});return}
-   if(c){const s=c.dataset.s;if(sel.includes(s))sel=sel.filter(x=>x!==s);else if(one)sel=[s];else{sel.push(s);if(sel.length>2)sel.shift()}draw();return}
+   if(c){const s=c.dataset.s;if(sel.includes(s))sel=sel.filter(x=>x!==s);else if(one)sel=[s];else{if(sel.length>=5){toast('Maksimal 5 masakan');return}sel.push(s)}draw();return}
    if(e.target.closest('#sok')){const ss=sel.slice();closeM();const v=pr&&vp(ss[0]);if(v&&m.jenis==='grup')return addLine({...m,nama:v.n},[],qn,v.h);if(v)return addLine(m,[v.n],qn,v.h);const h=priceFor(m,ss);if(kg)weigh(m,ss,h);else addLine(m,ss,qn,h)}
   };
  };
