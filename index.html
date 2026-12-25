@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.5.0';
+const APP_V='4.6.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -646,7 +646,7 @@ $('#closecart').onclick=()=>closeCart();
 $('#billbtn').onclick=()=>go('bon');
 function labelBill(after){
  const b=cur();
- openM(mhead('Meja / nama pelanggan')+`<input class="inp" id="lb" value="${esc(b.label)}" placeholder="mis. 5, Teras, atau Cia" style="margin-bottom:12px">
+ openM(mhead('Meja / nama pelanggan')+`<input class="inp" id="lb" value="${esc(b.label)}" placeholder="mis. 5 atau Cia (boleh kosong)" style="margin-bottom:12px">
  <button class="btn pri" id="lok" style="width:100%">Simpan</button>`);
  md.onclick=e=>{const l=e.target.closest('[data-l]');if(l){$('#lb').value=l.dataset.l;return}
   if(e.target.closest('#lok')){let v=$('#lb').value.trim();if(/^\d+$/.test(v))v='Meja '+v;b.label=v;sv.bills();closeM();renderCart();renderBon();after&&after()}};
@@ -831,10 +831,12 @@ function dupAsk(box,base,g,opt,except){
  $('#dsep').onclick=opt.sep;if($('#djoin'))$('#djoin').onclick=()=>opt.join(g[0]);$('#dno').onclick=opt.cancel;
 }
 function addTable(){
- openM(mhead('Meja baru')+`<form id="tf"><label class="f"><span>Nomor atau nama meja</span><input class="inp" id="tl" autocomplete="off" placeholder="mis. 5, Teras, atau Cia" style="font-size:20px;min-height:56px"></label>
+ openM(mhead('Meja baru')+`<form id="tf"><label class="f"><span>Nomor atau nama meja</span><input class="inp" id="tl" autocomplete="off" placeholder="mis. 5 atau Cia (boleh kosong)" style="font-size:20px;min-height:56px"></label>
  <div id="tmsg"></div><div class="row" id="tbtn"><button type="button" class="btn ghost" id="tbk">Bungkus</button><button type="submit" class="btn pri">Buat</button></div></form>`);
  const inp=$('#tl');setTimeout(()=>inp.focus(),50);
- $('#tf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){toast('Isi nomor atau nama meja');inp.focus();return}
+ $('#tf').onsubmit=e=>{e.preventDefault();let l=inp.value.trim().replace(/\s+/g,' ');if(!l){$('#tbtn').hidden=true;$('#tmsg').innerHTML=`<div class="dup"><b>Nomor meja kosong.</b><br>Lanjut tanpa nomor meja?</div><div class="row"><button type="button" class="btn ghost" id="tisi">Isi nomor</button><button type="button" class="btn pri" id="tlan">Lanjut</button></div>`;
+   $('#tisi').onclick=()=>{$('#tmsg').innerHTML='';$('#tbtn').hidden=false;inp.focus()};
+   $('#tlan').onclick=()=>{closeM();const c=cur();if(c.items.length||c.label){const nb={id:uid(),label:'',items:[],t:Date.now()};bills.push(nb);openBill(nb)}else{renderCart();go('kasir')}};return}
   l=normL(l);const g=dupGroup(l);
   if(!g.length){closeM();pickTable(l);return}
   $('#tbtn').hidden=true;
