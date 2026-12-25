@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.12.1';
+const APP_V='4.13.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -393,7 +393,7 @@ if(!load('kn_mig_cp2',0)){if(+set.copies===3){set.copies=2;save('kn_set',set)}sa
 let bills=load('kn_bills',[]);
 let curId=load('kn_cur',null);
 let tx=load('kn_tx',[]);
-let cat='Seafood',q='',view='bon',syncing=false,histDate=today();
+let cat='Semua',q='',view='bon',syncing=false,histDate=today();
 const sv={menu:()=>{save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);clearTimeout(menuT);menuT=setTimeout(syncMenu,1500)},set:()=>save('kn_set',set),bills:()=>{save('kn_bills',bills);save('kn_cur',curId)},tx:()=>save('kn_tx',tx)};
 
 const cur=()=>{let b=bills.find(b=>b.id===curId);if(!b){b={id:uid(),label:'',items:[],t:Date.now()};bills.push(b);curId=b.id;sv.bills()}return b};
@@ -447,10 +447,10 @@ function cats(){const s=new Set(menu.filter(m=>m.aktif).map(m=>m.kat));return [.
 const CHEV='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function ddHTML(label,val,opts,open,key){return `<div class="dd${open?' open':''}"><button class="ddb" data-dd="${key}"><span><small>${label}</small><b>${esc(val)}</b></span>${CHEV}</button>${open?`<div class="ddl">${opts.map(o=>`<button data-ddv="${esc(o.v)}" data-ddk="${key}" class="${o.v===o.cur?'on':''}">${esc(o.t)}<small>${o.n} menu</small></button>`).join('')}</div>`:''}</div>`}
 let ddK=false;
-function renderCats(){const qq=q.trim();$('#cats').innerHTML=ddHTML('Kategori',qq?'Hasil cari':cat,cats().map(c=>({v:c,t:c,n:menu.filter(m=>m.aktif&&m.kat===c).length,cur:qq?'':cat})),ddK,'k')}
+function renderCats(){const qq=q.trim();$('#cats').innerHTML=ddHTML('Kategori',qq?'Hasil cari':cat,['Semua',...cats()].map(c=>({v:c,t:c,n:menu.filter(m=>m.aktif&&(c==='Semua'||m.kat===c)).length,cur:qq?'':cat})),ddK,'k')}
 function renderGrid(){
  const qq=q.trim().toLowerCase();
- const list=menu.filter(m=>m.aktif&&(qq?(m.nama+' '+m.masak.join(' ')).toLowerCase().includes(qq):m.kat===cat));
+ const list=menu.filter(m=>m.aktif&&(qq?(m.nama+' '+m.masak.join(' ')).toLowerCase().includes(qq):(cat==='Semua'||m.kat===cat))).sort((a,b)=>a.nama.localeCompare(b.nama,'id',{sensitivity:'base',numeric:true}));
  const card=m0=>{const m=effM(m0);let o='',pr;
   if(isPriced(m)){const hs=m.masak.map(x=>vp(x).h),a=Math.min(...hs),z=Math.max(...hs);o=m.masak.map(x=>chipL(m,x)).join(' / ');pr='Rp '+fmt(a)+(z>a?' – '+fmt(z):'')}
   else{pr=m.jenis==='bebas'?'Harga diketik':'Rp '+fmt(m.harga)+(m.satuan==='kg'?' <em>/kg</em>':'');if(m.masak.length)o=m.masak.length<=3?m.masak.join(' / '):m.masak.length+' masakan'}
