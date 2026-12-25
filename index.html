@@ -219,6 +219,9 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 .hbs{display:block;font-size:12px;color:#b06d00;font-weight:700;text-align:right}
 .miss{background:#fff1d6;border:2px solid #ffb340;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px;color:#6b4300}
 .pindots{display:flex;justify-content:center;gap:18px;margin:10px 0 6px}.pindots span{width:20px;height:20px;border-radius:50%;border:2px solid var(--sea)}.pindots span.on{background:var(--sea)}
+.cfm{position:fixed;inset:0;z-index:70;background:rgba(10,30,36,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.cfm[hidden]{display:none}
+.cfmb{background:#fff;border-radius:16px;padding:18px;max-width:380px;width:100%;font-size:17px}.cfmb p{margin:6px 0 14px;color:var(--mute)}
 .qgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
 .qgrid button{min-height:64px;border-radius:12px;background:var(--panel);font-size:26px;font-weight:750}
 .btn.big2{width:100%;min-height:72px;margin-bottom:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -301,10 +304,11 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 </div>
 <div class="ov" id="ov" hidden><div class="md" id="md"></div></div>
 <div class="toast" id="toast" hidden></div>
+<div class="cfm" id="cfm" hidden></div>
 
 <script>
 {
-const APP_V='4.3.0';
+const APP_V='4.4.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -403,8 +407,23 @@ let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;
 
 /* ---------- Modal ---------- */
 const ov=$('#ov'),md=$('#md');
-function openM(html){md.innerHTML=html;ov.hidden=false;md.scrollTop=0;sh()}
-function closeM(){ov.hidden=true;md.innerHTML='';md.onclick=null;sh()}
+let mdDirty=false;
+function openM(html){if(ov.hidden)mdDirty=false;md.innerHTML=html;ov.hidden=false;md.scrollTop=0;sh()}
+function closeM(){ov.hidden=true;md.innerHTML='';md.onclick=null;mdDirty=false;$('#cfm').hidden=true;sh()}
+const SAVE_SEL='#e-ok,#nok,#mok,#hb-ok,#asf .pri,#nf .pri';
+function tryClose(){
+ const sv=md.querySelector(SAVE_SEL);
+ if(!mdDirty||!sv)return closeM();
+ const c=$('#cfm');c.hidden=false;
+ c.innerHTML=`<div class="cfmb"><b>Perubahan belum disimpan.</b><p>Simpan dulu sebelum ditutup?</p>
+ <div class="row"><button class="btn ghost" id="cf-x">Buang</button><button class="btn pri" id="cf-s">Simpan</button></div>
+ <button class="btn ghost" id="cf-b" style="width:100%;margin-top:8px">Lanjut mengisi</button></div>`;
+ $('#cf-x').onclick=()=>closeM();
+ $('#cf-b').onclick=()=>{c.hidden=true};
+ $('#cf-s').onclick=()=>{c.hidden=true;const b=md.querySelector(SAVE_SEL);if(b)b.click()};
+}
+md.addEventListener('input',()=>{mdDirty=true});md.addEventListener('change',()=>{mdDirty=true});
+md.addEventListener('click',e=>{if(e.target.closest('[data-k],[data-p],[data-rm],[data-sat],[data-hk],[data-q],[data-qn],#e-mka'))mdDirty=true},true);
 let hasGuard=false,popIgnore=0,hT;
 try{history.replaceState({root:1},'')}catch(e){}
 const cartOpen=()=>$('#cart').classList.contains('open');
@@ -415,12 +434,12 @@ function syncHist(){const need=!ov.hidden||cartOpen()||view!=='bon';
 function sh(){clearTimeout(hT);hT=setTimeout(syncHist,0)}
 addEventListener('popstate',()=>{
  hasGuard=false;if(popIgnore){popIgnore--;return}
- if(!ov.hidden)closeM();else if(cartOpen())closeCart();else if(view!=='bon')go('bon');
+ if(!$('#cfm').hidden)$('#cfm').hidden=true;else if(!ov.hidden)tryClose();else if(cartOpen())closeCart();else if(view!=='bon')go('bon');
  sh();
 });
-ov.addEventListener('click',e=>{if(e.target===ov)closeM()});
+ov.addEventListener('click',e=>{if(e.target===ov)tryClose()});
 const mhead=t=>`<div class="mh"><h3>${t}</h3><button class="x" data-close aria-label="Tutup">×</button></div>`;
-md.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeM()},true);
+md.addEventListener('click',e=>{if(e.target.closest('[data-close]')){e.stopPropagation();tryClose()}},true);
 
 /* ---------- Kasir: menu grid ---------- */
 function cats(){const s=new Set(menu.filter(m=>m.aktif).map(m=>m.kat));return [...CATORDER.filter(c=>s.has(c)),...[...s].filter(c=>!CATORDER.includes(c))]}
