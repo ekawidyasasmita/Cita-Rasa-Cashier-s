@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.18.0';
+const APP_V='4.18.2';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -681,7 +681,7 @@ function bkAll(b){
  const used=new Set(bills.filter(x=>x.items.length&&x!==b).map(x=>x.label));
  let l;
  if(isBkBill(b)){l=b.label.replace(/^Bungkus\s*/i,'');if(/^\d+$/.test(l))l='';}
- else{l=b.label?'Bungkus '+b.label:'Bungkus';if(l==='Bungkus'){let k=1;while(used.has('Bungkus '+k))k++;l='Bungkus '+k}b.items.forEach(x=>x.bk=false)}
+ else{l=b.label?'Bungkus '+b.label:'Bungkus';if(l==='Bungkus'){let k=1;while(used.has('Bungkus '+k))k++;l='Bungkus '+k}}
  let x=l,k=2;while(x&&used.has(x))x=l+' ('+(k++)+')';
  b.label=x;sv.bills();renderCart();toast(isBkBill(b)?'Semua jadi Bungkus':'Jadi makan di sini');
 }
@@ -1254,6 +1254,7 @@ function renderSync(){
  $('#dot').className='dot'+(on?(pend&&set.url?' wait':' on'):'');
  $('#synctx').textContent=!on?(pend?'Offline · '+pend+' antre':'Offline'):syncing?'Mengirim…':(set.url&&pend?pend+' antre':'Online');
 }
+document.addEventListener('input',e=>{const i=e.target;if(!i.matches||!i.matches('input[inputmode="numeric"]'))return;const p=i.selectionStart,l=i.value.length,n=num(i.value),v=n?fmt(n):'';if(v===i.value)return;i.value=v;try{const q=Math.max(0,p+(v.length-l));i.setSelectionRange(q,q)}catch(_){}});
 addEventListener('online',()=>{sync();syncMenu()});addEventListener('offline',renderSync);
 setInterval(()=>{sync();syncMenu();renderHbTag()},60000);setTimeout(syncMenu,2500);
 
