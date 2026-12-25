@@ -286,7 +286,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
     <div class="lines gut" id="lines"></div>
     <div class="foot gut">
      <div class="total"><span>Total</span><b id="tot">Rp 0</b></div>
-     <div class="row"><button class="btn ghost" id="bsave">Simpan bon</button><button class="btn ghost" id="bbill">Cetak tagihan</button></div>
+     <div class="row"><button class="btn ghost" id="bsave">Simpan bon</button><button class="btn ghost" id="bbill">Lihat nota</button></div>
      <button class="btn pri" id="bpay">Bayar</button>
     </div>
    </aside>
@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.12.0';
+const APP_V='4.12.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
