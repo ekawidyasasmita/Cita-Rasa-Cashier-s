@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.8.0';
+const APP_V='4.9.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -616,6 +616,7 @@ function renderCart(){
   <div><div class="tot">Rp ${fmt(lineTot(l))}</div>${l.sat!=='kg'&&!l.nq?`<div class="step"><button data-m aria-label="Kurangi">−</button><span>${l.q}</span><button data-p aria-label="Tambah">+</button></div>`:''}</div>
  </div>`).join(''):'<div class="empty">Belum ada pesanan.<br>Pilih menu dulu.</div>';
  $('#lines').insertAdjacentHTML('beforeend',n?missHTML(b):'');
+ if(n)$('#lines').insertAdjacentHTML('afterbegin',`<button class="btn ghost" id="bkall" style="width:100%;min-height:44px;margin-bottom:8px">${isBkBill(b)?'Ubah jadi makan di sini':'Ubah semua jadi Bungkus'}</button>`);
  $('#tot').textContent='Rp '+fmt(t);
  $('#cbn').textContent=n+' item · Lihat & bayar';$('#cbt').textContent='Rp '+fmt(t);$('#cartbar').hidden=!n;
  ['#bpay','#bbill','#bsave'].forEach(s=>$(s).disabled=!n);
@@ -623,6 +624,7 @@ function renderCart(){
  renderNbon();
 }
 $('#lines').onclick=e=>{
+ if(e.target.closest('#bkall')){bkAll(cur());return}
  const row=e.target.closest('.ln');if(!row)return;const b=cur(),l=b.items.find(x=>x.k===row.dataset.k);if(!l)return;
  if(e.target.closest('[data-p]')){l.q++;sv.bills();renderCart();return}
  if(e.target.closest('[data-m]')){l.q--;if(l.q<=0)b.items=b.items.filter(x=>x!==l);sv.bills();renderCart();return}
@@ -631,6 +633,14 @@ $('#lines').onclick=e=>{
  if(e.target.closest('[data-ct]')){noteLine(l);return}
  if(e.target.closest('[data-e]'))editLine(l);
 };
+function bkAll(b){
+ const used=new Set(bills.filter(x=>x.items.length&&x!==b).map(x=>x.label));
+ let l;
+ if(isBkBill(b)){l=b.label.replace(/^Bungkus\s*/i,'');if(/^\d+$/.test(l))l='';}
+ else{l=b.label?'Bungkus '+b.label:'Bungkus';if(l==='Bungkus'){let k=1;while(used.has('Bungkus '+k))k++;l='Bungkus '+k}b.items.forEach(x=>x.bk=false)}
+ let x=l,k=2;while(x&&used.has(x))x=l+' ('+(k++)+')';
+ b.label=x;sv.bills();renderCart();toast(isBkBill(b)?'Semua jadi Bungkus':'Jadi makan di sini');
+}
 function moveQty(b,l,n,patch){
  let t=l;if(n<l.q){l.q-=n;t={...l,k:uid(),q:n};b.items.splice(b.items.indexOf(l)+1,0,t)}
  Object.assign(t,patch);
