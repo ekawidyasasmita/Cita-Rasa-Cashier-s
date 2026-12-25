@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.16.0';
+const APP_V='4.17.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -1202,6 +1202,8 @@ async function syncMenu(){
  ADD.forEach(([f,nama,like,o,def])=>{if(load(f,0))return;save(f,1);if(menu.some(m=>m.nama.toLowerCase()===nama.toLowerCase()))return;
   const k=menu.find(m=>m.nama===like),ms=k?[...k.masak]:def.split('|');if(!k)addSaus({masak:ms});
   let ix=k?menu.indexOf(k):-1;if(!k)menu.forEach((m,i)=>{if(m.kat===o.kat)ix=i});menu.splice(ix+1,0,{id:uid(),nama,...o,masak:ms,aktif:true});added=true});
+ if(!load('kn_mig_kgm',0)){save('kn_mig_kgm',1);const k=menu.find(m=>m.nama==='Kangkung'),kb=menu.find(m=>m.nama==='Kangkung (B)');
+  if(k&&kb&&!isPriced(k)){const a=k.masak.length?k.masak:['Polos'],c=kb.masak.length?kb.masak:a;k.masak=[...a.map(x=>x+'='+k.harga),...c.map(x=>x+' (B)='+kb.harga)];k.harga=Math.min(k.harga,kb.harga);k.mh={};k.mhb={};menu=menu.filter(m=>m!==kb);added=true}}
  if(!load('kn_mig_pocari',0)){save('kn_mig_pocari',1);const g=menu.find(m=>m.nama==='Minuman Kaleng');if(g&&!g.masak.some(x=>/^pocari/i.test(x))){g.masak.push('Pocari Sweat (Kaleng)=8000');added=true}
   const gb=menu.find(m=>m.nama==='Minuman Botol');if(gb&&!gb.masak.some(x=>/^pocari/i.test(x))){gb.masak.push('Pocari Sweat (Botol)=10000');added=true}}
  if(added){save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);renderCats();renderGrid();if(view==='menu')renderSet();return syncMenu()}
