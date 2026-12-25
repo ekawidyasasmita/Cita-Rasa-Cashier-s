@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.6.0';
+const APP_V='4.7.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -550,7 +550,7 @@ $('#bkseg').onclick=e=>{const x=e.target.closest('[data-bm]');if(!x)return;bkMod
 function addLine(m,sel,qn,harga,tot){
  const b=cur(),nama=lineName(m,sel),h=harga??m.harga;
  const bk=bkOn(b);
- const ex=m.satuan!=='kg'&&!m.nq&&b.items.find(l=>l.nama===nama&&l.harga===h&&l.sat!=='kg'&&(l.ut||'')===(m.ut||'')&&!!l.bk===bk&&!l.ct);
+ const ex=m.satuan!=='kg'&&!m.nq&&b.items.find(l=>l.nama===nama&&l.harga===h&&l.sat!=='kg'&&(l.ut||'')===(m.ut||'')&&!!l.bk===bk&&!l.ct&&!l.mj);
  if(ex)ex.q+=qn;else b.items.push({k:uid(),id:m.id,nama,kat:m.kat,harga:h,sat:m.satuan,q:qn,ut:m.ut||'',nq:!!m.nq,bk,...(tot>0?{tot}:{})});
  sv.bills();renderCart();toast((bk?'Bungkus + ':'+ ')+nama+(m.satuan==='kg'?' '+fmtW(qn)+' kg':qn>1?' ×'+qn:''));
 }
@@ -612,7 +612,7 @@ function renderCart(){
  $('#carth').textContent='Pesanan'+(b.label?' · '+b.label:'');
  $('#lines').innerHTML=n?b.items.map(l=>`<div class="ln${l.bk?' isbk':''}" data-k="${l.k}">
   <div><button class="nm" data-e>${esc(l.nama)}<div class="sub">${l.nq?'Ketuk untuk ubah harga':qtyTxt(l)+' × Rp '+fmt(l.harga)+(l.sat==='kg'?'/kg':'')+(l.tot?' · total diubah':'')}</div>${l.ct?`<div class="ctn">Catatan: ${esc(l.ct)}</div>`:''}</button>
-  <div class="lact">${isBkBill(b)?'':`<button data-bk class="${l.bk?'on':''}">${l.bk?'✓ Bungkus':'Bungkus'}</button>`}<button data-ct>${l.ct?'Ubah catatan':'+ Catatan'}</button></div></div>
+  <div class="lact">${isBkBill(b)?'':`<button data-bk class="${l.bk?'on':''}">${l.bk?'✓ Bungkus':'Bungkus'}</button>`}<button data-mj class="${l.mj?'on':''}">${l.mj?'✓ '+esc(l.mj.length>16?l.mj.slice(0,15)+'…':l.mj):'Pisah'}</button><button data-ct>${l.ct?'Ubah catatan':'+ Catatan'}</button></div></div>
   <div><div class="tot">Rp ${fmt(lineTot(l))}</div>${l.sat!=='kg'&&!l.nq?`<div class="step"><button data-m aria-label="Kurangi">−</button><span>${l.q}</span><button data-p aria-label="Tambah">+</button></div>`:''}</div>
  </div>`).join(''):'<div class="empty">Belum ada pesanan.<br>Pilih menu dulu.</div>';
  $('#lines').insertAdjacentHTML('beforeend',n?missHTML(b):'');
@@ -626,10 +626,22 @@ $('#lines').onclick=e=>{
  const row=e.target.closest('.ln');if(!row)return;const b=cur(),l=b.items.find(x=>x.k===row.dataset.k);if(!l)return;
  if(e.target.closest('[data-p]')){l.q++;sv.bills();renderCart();return}
  if(e.target.closest('[data-m]')){l.q--;if(l.q<=0)b.items=b.items.filter(x=>x!==l);sv.bills();renderCart();return}
- if(e.target.closest('[data-bk]')){l.bk=!l.bk;sv.bills();renderCart();return}
+ if(e.target.closest('[data-bk]')){l.bk=!l.bk;if(l.bk)l.mj='';sv.bills();renderCart();return}
+ if(e.target.closest('[data-mj]')){mjLine(l,b);return}
  if(e.target.closest('[data-ct]')){noteLine(l);return}
  if(e.target.closest('[data-e]'))editLine(l);
 };
+function mjLine(l,b){
+ const used=[...new Set(b.items.map(x=>x.mj).filter(Boolean))],Q=[...new Set([...used,'Meja anak-anak'])];
+ openM(mhead('Pisah di nota · '+esc(l.nama))+`<form id="mjf"><label class="f"><span>Tulisan pemisah di nota</span><input class="inp" id="mjt" value="${esc(l.mj||'')}" placeholder="mis. Meja anak-anak" autocomplete="off" style="margin-bottom:10px"></label>
+ <div class="styles">${Q.map(x=>`<button type="button" class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ <p class="hint">Item ini dicetak terpisah di bawah garis berisi tulisan ini, tetap dalam 1 nota.</p>
+ <div class="row">${l.mj?'<button type="button" class="btn red" id="mjd">Hapus pemisah</button>':''}<button type="submit" class="btn pri">Simpan</button></div></form>`);
+ const i=$('#mjt');
+ md.onclick=e=>{const q=e.target.closest('[data-q]');if(q){i.value=q.dataset.q;return}
+  if(e.target.closest('#mjd')){l.mj='';sv.bills();closeM();renderCart()}};
+ $('#mjf').onsubmit=e=>{e.preventDefault();l.mj=i.value.trim().replace(/\s+/g,' ');if(l.mj)l.bk=false;sv.bills();closeM();renderCart()};
+}
 function noteLine(l){
  const Q=['Tidak pedas','Sedikit pedas','Pedas','Tanpa MSG','Kuah dipisah','Betina','Jantan'];
  openM(mhead('Catatan · '+esc(l.nama))+`<form id="nf"><input class="inp" id="nt" value="${esc(l.ct||'')}" placeholder="mis. tidak pedas" autocomplete="off" style="margin-bottom:10px">
@@ -673,7 +685,7 @@ function missing(b){
 const missHTML=b=>{const m=missing(b);return m.length?`<div class="miss"><b>Belum ada: ${m.join(', ')}</b><br>Sudah ditanya ke tamu?</div>`:''};
 function confirmPay(){
  const b=cur(),sub=billSub(b),dk=billDisk(b);
- const row=l=>`<div class="cf"><span><b>${esc(l.nama)}</b>${l.bk&&!isBkBill(b)?' <span class="tag bkt">Bungkus</span>':''}<br><small>${l.nq?'':qtyTxt(l)}${l.ct?' · '+esc(l.ct):''}</small></span><b>Rp ${fmt(lineTot(l))}</b></div>`;
+ const row=l=>`<div class="cf"><span><b>${esc(l.nama)}</b>${l.bk&&!isBkBill(b)?' <span class="tag bkt">Bungkus</span>':''}${l.mj?' <span class="tag bkt">'+esc(l.mj)+'</span>':''}<br><small>${l.nq?'':qtyTxt(l)}${l.ct?' · '+esc(l.ct):''}</small></span><b>Rp ${fmt(lineTot(l))}</b></div>`;
  openM(mhead('Cek pesanan'+(b.label?' · '+esc(b.label):''))+`${missHTML(b)}<div class="cfl">${b.items.map(row).join('')}</div>
  ${dk?`<div class="cf"><span>Subtotal</span><span>Rp ${fmt(sub)}</span></div><div class="cf" style="color:var(--ok)"><span>Potongan${b.diskP?' '+b.diskP+'%':''}</span><span>− Rp ${fmt(dk)}</span></div>`:''}
  <div class="cf tot2"><span>Total</span><b>Rp ${fmt(sub-dk)}</b></div>
@@ -720,7 +732,7 @@ function payModal(){
 }
 function nextNo(){const s=load('kn_seq',{d:'',n:0}),d=today();if(s.d!==d){s.d=d;s.n=0}s.n++;save('kn_seq',s);return String(s.n).padStart(3,'0')}
 function finish(b,met,paid,kem){
- const T={id:uid(),no:b.reNo||nextNo(),tgl:b.reTgl||today(),jam:b.reJam||nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',tot:l.tot||0,q:l.q,harga:l.harga,sub:lineTot(l)})),sub:billSub(b),disk:billDisk(b),diskP:b.diskP||0,total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:'Cita Rasa',synced:false};
+ const T={id:uid(),no:b.reNo||nextNo(),tgl:b.reTgl||today(),jam:b.reJam||nowT(),label:b.label,items:b.items.map(l=>({nama:l.nama,kat:l.kat,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,mj:l.mj||'',ct:l.ct||'',tot:l.tot||0,q:l.q,harga:l.harga,sub:lineTot(l)})),sub:billSub(b),disk:billDisk(b),diskP:b.diskP||0,total:billTot(b),metode:met,bayar:paid,kembali:Math.max(0,kem),status:'OK',dev:'Cita Rasa',synced:false};
  tx.push(T);sv.tx();
  bills=bills.filter(x=>x.id!==b.id);curId=null;cur();sv.bills();
  closeCart();renderCart();sync();go('bon');
@@ -734,7 +746,7 @@ const ctr=s=>{s=String(s);return s.length>=W?s:' '.repeat(Math.floor((W-s.length
 function wrap(s,w=W){const out=[];let cur='';String(s).split(' ').forEach(word=>{while(word.length>w){if(cur){out.push(cur);cur=''}out.push(word.slice(0,w));word=word.slice(w)}if((cur+' '+word).trim().length>w){out.push(cur);cur=word}else cur=(cur?cur+' ':'')+word});if(cur)out.push(cur);return out}
 const dmy=d=>{const [y,m,dd]=d.split('-');return dd+'/'+m+'/'+y.slice(2)};
 function notaData(b,T){
- const items=T?T.items:b.items.map(l=>({nama:l.nama,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,ct:l.ct||'',tot:l.tot||0,q:l.q,harga:l.harga,sub:lineTot(l)}));
+ const items=T?T.items:b.items.map(l=>({nama:l.nama,sat:l.sat,ut:l.ut||'',nq:!!l.nq,bk:!!l.bk,mj:l.mj||'',ct:l.ct||'',tot:l.tot||0,q:l.q,harga:l.harga,sub:lineTot(l)}));
  const L=[HR];
  L.push(lr('Tanggal',dmy(T?T.tgl:today())+' '+(T?T.jam:nowT())));
  const lab=T?T.label:b.label;if(lab)L.push(...wrap('Meja/Nama: '+lab));
@@ -742,9 +754,11 @@ function notaData(b,T){
  const one=i=>{if(i.nq){const w=wrap(i.nama,W-12);w.slice(0,-1).forEach(x=>L.push(x));L.push(lr(w[w.length-1],fmt(i.sub)))}else{L.push(...wrap(i.nama));L.push(lr(' '+(i.sat==='kg'?fmtW(i.q)+'kg':i.q)+(i.tot?'':' x '+fmt(i.harga)),fmt(i.sub)))}
   if(i.ct)wrap('* '+i.ct,W-2).forEach(x=>L.push('  '+x))};
  const allBk=/^Bungkus/i.test(lab||'');
- items.filter(i=>allBk||!i.bk).forEach(one);
- const bks=allBk?[]:items.filter(i=>i.bk);
- if(bks.length){const t=' BUNGKUS ',p=W-t.length,h=Math.floor(p/2);L.push('-'.repeat(h)+t+'-'.repeat(p-h));bks.forEach(one)}
+ const sep=x=>{const t=' '+x.toUpperCase().slice(0,W-4)+' ',p=W-t.length,h=Math.floor(p/2);L.push('-'.repeat(h)+t+'-'.repeat(p-h))};
+ items.filter(i=>!i.mj&&(allBk||!i.bk)).forEach(one);
+ [...new Set(items.map(i=>i.mj).filter(Boolean))].forEach(g=>{sep(g);items.filter(i=>i.mj===g).forEach(one)});
+ const bks=allBk?[]:items.filter(i=>i.bk&&!i.mj);
+ if(bks.length){sep('BUNGKUS');bks.forEach(one)}
  L.push(HR);
  const tot=T?T.total:billTot(b),dk=T?(T.disk||0):billDisk(b),dp=T?(T.diskP||0):(b.diskP||0);
  if(dk){L.push(lr('Subtotal',fmt(tot+dk)));L.push(lr('Potongan'+(dp?' '+dp+'%':''),'-'+fmt(dk)))}
@@ -908,7 +922,7 @@ $('#histpg').onchange=e=>{if(e.target.id==='hd'){histDate=e.target.value||today(
 function reopenTx(T){
  let label=T.label||'';
  if(label&&bills.some(b=>b.items.length&&b.label===label))label=label+' (edit '+T.no+')';
- const nb={id:uid(),label,items:T.items.map(i=>({k:uid(),id:'',nama:i.nama,kat:i.kat||'',harga:i.harga,sat:i.sat,q:i.q,ut:i.ut||'',nq:!!i.nq,bk:!!i.bk,ct:i.ct||'',...(i.tot?{tot:i.tot}:{})})),t:Date.now(),reNo:T.no,reTgl:T.tgl,reJam:T.jam,disk:T.diskP?0:(T.disk||0),diskP:T.diskP||0};
+ const nb={id:uid(),label,items:T.items.map(i=>({k:uid(),id:'',nama:i.nama,kat:i.kat||'',harga:i.harga,sat:i.sat,q:i.q,ut:i.ut||'',nq:!!i.nq,bk:!!i.bk,mj:i.mj||'',ct:i.ct||'',...(i.tot?{tot:i.tot}:{})})),t:Date.now(),reNo:T.no,reTgl:T.tgl,reJam:T.jam,disk:T.diskP?0:(T.disk||0),diskP:T.diskP||0};
  delTx([T]);bills.push(nb);openBill(nb);toast('Nota '+T.no+' dibuka lagi. Ubah lalu bayar ulang.');
 }
 function delTx(list){
