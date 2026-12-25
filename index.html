@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.9.0';
+const APP_V='4.10.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -342,7 +342,8 @@ const SPEC=[
  ['Teh O',6000,'Panas=6000|Obeng (dingin)=6000'],['Teh Tawar',6000,'Panas=6000|Dingin=6000'],['Teh Susu',8000,'Panas=8000|Dingin=8000'],['Susu Putih',8000,'Panas=8000|Dingin=8000'],['Milo',10000,'Panas=10000|Dingin=12000'],
  ['Minuman Kaleng',8000,'Teh Bunga (Kaleng)=8000|Cincau (Kaleng)=8000|Soya Kundur (Kaleng)=8000|AW (Kaleng)=10000|100 Plus (Kaleng)=10000|Sarsi (Kaleng)=10000'],['Coca-Cola',10000,'Kaleng=10000|Botol=10000'],['Sprite',10000,'Kaleng=10000|Botol=10000'],['Fanta',10000,'Kaleng=10000|Botol=10000'],
  ['Minuman Botol',10000,'Pokka (Botol)=10000|Nii Green Tea (Botol)=10000|Pocari Sweat (Botol)=10000'],['Jeruk Nipis / Manis',10000]].map(([n,h,v])=>v?[n,'Minuman',h,'porsi',v]:[n,'Minuman',h,'porsi']),
-...['Heineken','Carlsberg','Bintang'].map(n=>[n,'Alkohol',20000,'porsi','Kaleng=20000|Botol=55000'])
+...['Heineken','Carlsberg','Bintang'].map(n=>[n,'Alkohol',20000,'porsi','Kaleng=20000|Botol=55000']),
+['Ungar','Ikan',300000,'kg',IKAN]
 ];
 const NASI={jenis:'nasi',porsi:5000,piring:6000};
 const addSaus=m=>{if(m.masak.some(x=>/^Saus (Chili|Tomat)$/i.test(x))&&!m.masak.some(x=>/^saus$/i.test(x))){const i=m.masak.findIndex(x=>/^Saus (Chili|Tomat)$/i.test(x));m.masak.splice(i,0,'Saus');return true}return false};
@@ -1160,6 +1161,9 @@ async function syncMenu(){
  const r=await post({action:'getMenu'});conn=!!(r&&r.ok);renderStat();if(!conn)return;
  if(!r.menu||!r.menu.filter(x=>x.id!=='__cfg').length||(!r.ts&&lt)){save('kn_menudirty',true);return syncMenu()}
  if((r.ts||0)>lt){const c=r.menu.find(x=>x.id==='__cfg');if(c&&c.cfg){hbc=Object.assign(hbc,c.cfg);save('kn_hb',hbc)}menu=r.menu.filter(x=>x.id!=='__cfg');save('kn_menu',menu);renderHbTag();save('kn_menuts',r.ts);renderCats();renderGrid();if(view==='menu')renderSet();toast('Menu diperbarui dari HP lain')}
+ if(!load('kn_mig_ungar',0)){save('kn_mig_ungar',1);if(!menu.some(m=>/^ungar$/i.test(m.nama))){const k=menu.find(m=>m.nama==='Kakap'),ms=k?[...k.masak]:IKAN.split('|');if(!k)addSaus({masak:ms});
+  const it={id:uid(),nama:'Ungar',kat:'Ikan',harga:300000,satuan:'kg',masak:ms,aktif:true};let ix=-1;menu.forEach((m,i)=>{if(m.kat==='Ikan')ix=i});menu.splice(ix+1,0,it);
+  save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);renderCats();renderGrid();if(view==='menu')renderSet();return syncMenu()}}
  menuSyncAt=Date.now();renderStat();
 }
 function statHTML(){
