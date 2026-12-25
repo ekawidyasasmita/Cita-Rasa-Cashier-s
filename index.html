@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.4.0';
+const APP_V='4.5.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -713,7 +713,7 @@ function payModal(){
    const qq=e.target.closest('[data-q]');if(qq){v=qq.dataset.q;fresh=false;draw();return}
    const k=e.target.closest('[data-k]');if(k){if(fresh){v='';fresh=false}const c=k.dataset.k;v=c==='⌫'?v.slice(0,-1):(v==='0'?'':v)+c;if(v.length>10)v=v.slice(0,10);draw();return}
    const fin=e.target.closest('#pok')?1:e.target.closest('#pnp')?2:0;
-   if(fin){const T=finish(b,met,paid,kem);closeM();if(fin===1)printWithCopy(notaData(b,T),T.no);else toast('Transaksi '+T.no+' selesai')}
+   if(fin){const T=finish(b,met,paid,kem);closeM();if(fin===1)printWithCopy(notaData(b,T),T.no);else{const n=notaData(b,T);openM(mhead('Transaksi selesai')+`<p class="hint" style="font-size:16px">Kirim nota ke tamu lewat WhatsApp?</p><div class="row"><button class="btn ghost" id="wa-no">Tidak</button><button class="btn pri" id="wa-yes">Kirim WhatsApp</button></div>`);$('#wa-no').onclick=()=>{closeM();toast('Transaksi selesai')};$('#wa-yes').onclick=()=>{closeM();sendWA(n)}}}
   };
  };
  draw();
@@ -757,8 +757,13 @@ function notaData(b,T){
 const sloganLines=n=>n.slogan?wrap(n.slogan).map(ctr).join('\n'):'';
 const notaText=n=>[n.head&&ctr(n.head),sloganLines(n),n.body,n.foot&&ctr(n.foot)].filter(Boolean).join('\n');
 function showNota(n,title,extra='',k=1){
- openM(mhead(title)+`<pre class="nota"><b>${esc(n.head?ctr(n.head):'')}</b>\n${n.slogan?esc(sloganLines(n))+'\n':''}${esc(n.body)}\n${esc(n.foot?ctr(n.foot):'')}</pre>${extra}<button class="btn pri" id="pr" style="width:100%">Cetak</button>`);
+ openM(mhead(title)+`<pre class="nota"><b>${esc(n.head?ctr(n.head):'')}</b>\n${n.slogan?esc(sloganLines(n))+'\n':''}${esc(n.body)}\n${esc(n.foot?ctr(n.foot):'')}</pre>${extra}<div class="row"><button class="btn ghost" id="pwa">Kirim WhatsApp</button><button class="btn pri" id="pr">Cetak</button></div>`);
+ $('#pwa').onclick=()=>sendWA(n);
  $('#pr').onclick=()=>{if(/^Nota /.test(title)){closeM();printWithCopy(n,title.replace(/^Nota /,''))}else printNota(n,k)};
+}
+function sendWA(n){
+ const t='```\n'+notaText(n)+'\n```';
+ location.href='https://wa.me/?text='+encodeURIComponent(t);
 }
 function ascii(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e\n]/g,'?')}
 function escpos(n,k=1){
