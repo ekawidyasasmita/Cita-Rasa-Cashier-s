@@ -308,7 +308,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.11.0';
+const APP_V='4.12.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -340,7 +340,7 @@ const SPEC=[
 ['Kerupuk','Tambahan',5000,'porsi'],['Opak-Opak','Tambahan',10000,'porsi'],['Ice Cream','Tambahan',0,'porsi'],
 ...[['Kelapa Muda',20000],['Aqua',6000,'600ml=6000|1500ml=12000'],['Sanford',3000,'600ml=3000|1500ml=6000'],['Kopi O',7000],['Kopi Susu',10000,'Panas=10000|Dingin=12000'],['Kopi Hitam Dingin',10000],['Kopi Pahit (Tanpa Gula)',7000],
  ['Teh O',6000,'Panas=6000|Obeng (dingin)=6000'],['Teh Tawar',6000,'Panas=6000|Dingin=6000'],['Teh Susu',8000,'Panas=8000|Dingin=8000'],['Susu Putih',8000,'Panas=8000|Dingin=8000'],['Milo',10000,'Panas=10000|Dingin=12000'],
- ['Minuman Kaleng',8000,'Teh Bunga (Kaleng)=8000|Cincau (Kaleng)=8000|Soya Kundur (Kaleng)=8000|AW (Kaleng)=10000|100 Plus (Kaleng)=10000|Sarsi (Kaleng)=10000'],['Coca-Cola',10000,'Kaleng=10000|Botol=10000'],['Sprite',10000,'Kaleng=10000|Botol=10000'],['Fanta',10000,'Kaleng=10000|Botol=10000'],
+ ['Minuman Kaleng',8000,'Teh Bunga (Kaleng)=8000|Cincau (Kaleng)=8000|Soya Kundur (Kaleng)=8000|AW (Kaleng)=10000|100 Plus (Kaleng)=10000|Sarsi (Kaleng)=10000|Pocari Sweat (Kaleng)=8000'],['Coca-Cola',10000,'Kaleng=10000|Botol=10000'],['Sprite',10000,'Kaleng=10000|Botol=10000'],['Fanta',10000,'Kaleng=10000|Botol=10000'],
  ['Minuman Botol',10000,'Pokka (Botol)=10000|Nii Green Tea (Botol)=10000|Pocari Sweat (Botol)=10000'],['Jeruk Nipis / Manis',10000]].map(([n,h,v])=>v?[n,'Minuman',h,'porsi',v]:[n,'Minuman',h,'porsi']),
 ...['Heineken','Carlsberg','Bintang'].map(n=>[n,'Alkohol',20000,'porsi','Kaleng=20000|Botol=55000']),
 ['Ungar','Ikan',300000,'kg',IKAN],['Kangkung (B)','Sayuran',50000,'porsi','Terasi|Polos|Taucio']
@@ -1166,6 +1166,8 @@ async function syncMenu(){
  ADD.forEach(([f,nama,like,o,def])=>{if(load(f,0))return;save(f,1);if(menu.some(m=>m.nama.toLowerCase()===nama.toLowerCase()))return;
   const k=menu.find(m=>m.nama===like),ms=k?[...k.masak]:def.split('|');if(!k)addSaus({masak:ms});
   let ix=k?menu.indexOf(k):-1;if(!k)menu.forEach((m,i)=>{if(m.kat===o.kat)ix=i});menu.splice(ix+1,0,{id:uid(),nama,...o,masak:ms,aktif:true});added=true});
+ if(!load('kn_mig_pocari',0)){save('kn_mig_pocari',1);const g=menu.find(m=>m.nama==='Minuman Kaleng');if(g&&!g.masak.some(x=>/^pocari/i.test(x))){g.masak.push('Pocari Sweat (Kaleng)=8000');added=true}
+  const gb=menu.find(m=>m.nama==='Minuman Botol');if(gb&&!gb.masak.some(x=>/^pocari/i.test(x))){gb.masak.push('Pocari Sweat (Botol)=10000');added=true}}
  if(added){save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);renderCats();renderGrid();if(view==='menu')renderSet();return syncMenu()}
  menuSyncAt=Date.now();renderStat();
 }
