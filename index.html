@@ -310,7 +310,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.21.0';
+const APP_V='4.22.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -1021,17 +1021,23 @@ $('#bonpg').onclick=e=>{
 };
 
 /* ---------- Riwayat ---------- */
+let histF='all';
+const isBkTx=t=>/^bungkus\b/i.test(t.label||''),hasBk=t=>!isBkTx(t)&&(t.items||[]).some(i=>i.bk);
 function renderHist(){
- const list=tx.filter(t=>t.tgl===histDate&&!t.hidden).sort((a,b)=>b.jam.localeCompare(a.jam)||b.no.localeCompare(a.no));
+ const day=tx.filter(t=>t.tgl===histDate&&!t.hidden).sort((a,b)=>b.jam.localeCompare(a.jam)||b.no.localeCompare(a.no));
+ const dok=day.filter(t=>t.status!=='BATAL'),sumOf=a=>a.reduce((s,t)=>s+t.total,0);
+ const fSini=t=>!isBkTx(t),fBk=t=>isBkTx(t);
+ const list=histF==='sini'?day.filter(fSini):histF==='bk'?day.filter(fBk):day;
  const ok=list.filter(t=>t.status!=='BATAL');
  const by=m=>ok.filter(t=>t.metode===m).reduce((s,t)=>s+t.total,0);
  const pend=tx.filter(t=>!t.synced).length;
  $('#histpg').innerHTML=`<h2>Riwayat</h2>
  <label class="f"><span>Tanggal</span><input class="inp" type="date" id="hd" value="${histDate}"></label>
- <div class="sum"><div><span class="muted">Total</span><b>Rp ${fmt(ok.reduce((s,t)=>s+t.total,0))}</b><span class="muted">${ok.length} nota</span></div>
+ <div class="styles" style="margin:4px 0 12px">${[['all','Semua',dok],['sini','Makan di sini',dok.filter(fSini)],['bk','Bungkus',dok.filter(fBk)]].map(([k,t,a])=>`<button class="chip${histF===k?' on':''}" data-hf="${k}">${t} · ${a.length} · Rp ${fmt(sumOf(a))}</button>`).join('')}</div>
+ <div class="sum"><div><span class="muted">Total${histF==='sini'?' makan di sini':histF==='bk'?' bungkus':''}</span><b>Rp ${fmt(ok.reduce((s,t)=>s+t.total,0))}</b><span class="muted">${ok.length} nota</span></div>
  <div><span class="muted">Tunai</span><b>Rp ${fmt(by('Tunai'))}</b></div><div><span class="muted">Transfer</span><b>Rp ${fmt(by('Transfer'))}</b></div><div><span class="muted">QRIS</span><b>Rp ${fmt(by('QRIS'))}</b></div></div>
  ${set.url?`<p class="muted">${pend?pend+' nota belum terkirim ke Google Sheets. Akan dikirim otomatis saat ada internet.':'Semua nota sudah terkirim ke Google Sheets.'}</p>`:''}
- ${list.length?list.map(t=>`<div class="card"><button class="bl" data-t="${t.id}"><span><b>${esc(t.no)}</b> <span class="muted">${t.jam}</span> ${t.status==='BATAL'?'<span class="tag void">Batal</span>':''}<br><span class="muted">${t.label?esc(t.label)+' · ':''}${t.metode}${set.url&&!t.synced?' · belum terkirim':''}</span></span><span class="r"><b>Rp ${fmt(t.total)}</b></span></button></div>`).join(''):'<div class="empty">Belum ada transaksi di tanggal ini.</div>'}`;
+ ${list.length?list.map(t=>`<div class="card"><button class="bl" data-t="${t.id}"><span><b>${esc(t.no)}</b> <span class="muted">${t.jam}</span> ${t.status==='BATAL'?'<span class="tag void">Batal</span>':''}${isBkTx(t)?' <span class="tag bkt">Bungkus</span>':hasBk(t)?' <span class="tag bkt">+ bungkus</span>':''}<br><span class="muted">${t.label?esc(t.label)+' · ':''}${t.metode}${set.url&&!t.synced?' · belum terkirim':''}</span></span><span class="r"><b>Rp ${fmt(t.total)}</b></span></button></div>`).join(''):(day.length?'<div class="empty">Tidak ada nota '+(histF==='bk'?'bungkus':'makan di sini')+' di tanggal ini.</div>':'<div class="empty">Belum ada transaksi di tanggal ini.</div>')}`;
  $('#histpg').insertAdjacentHTML('beforeend',tx.some(t=>!t.hidden)?`<button class="btn red" id="hall" style="width:100%;margin-top:22px">Hapus semua riwayat</button><p class="muted" style="text-align:center">Untuk membersihkan data tes. Nomor nota mulai lagi dari 001.</p>`:'');
 }
 $('#histpg').onchange=e=>{if(e.target.id==='hd'){histDate=e.target.value||today();renderHist()}};
@@ -1048,6 +1054,7 @@ function delTx(list){
  sv.tx();sync();
 }
 $('#histpg').onclick=e=>{
+ const hf=e.target.closest('[data-hf]');if(hf){histF=hf.dataset.hf;renderHist();return}
  const ha=e.target.closest('#hall');
  if(ha&&Date.now()>unlockUntil){askPin(()=>{renderHist();toast('PIN benar. Tekan lagi Hapus semua riwayat.')});return}
  if(ha){if(!ha.dataset.c){ha.dataset.c=1;ha.textContent='Ketuk sekali lagi: hapus SEMUA riwayat';setTimeout(()=>{if(ha.isConnected){delete ha.dataset.c;ha.textContent='Hapus semua riwayat'}},4000);return}
