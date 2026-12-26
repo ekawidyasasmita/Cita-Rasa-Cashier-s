@@ -310,7 +310,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.22.0';
+const APP_V='4.23.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -395,7 +395,7 @@ if(!load('kn_mig_cp2',0)){if(+set.copies===3){set.copies=2;save('kn_set',set)}sa
 let bills=load('kn_bills',[]);
 let curId=load('kn_cur',null);
 let tx=load('kn_tx',[]);
-let cat='Semua',q='',view='bon',syncing=false,histDate=today();
+let cat='Semua',q='',view='bon',syncing=false,histDate=(()=>{try{return sessionStorage.kn_hd||today()}catch(e){return today()}})();
 const sv={menu:()=>{save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);clearTimeout(menuT);menuT=setTimeout(syncMenu,1500)},set:()=>save('kn_set',set),bills:()=>{markBills();save('kn_bills',bills);save('kn_cur',curId);clearTimeout(bsT);bsT=setTimeout(syncBills,1200)},tx:()=>save('kn_tx',tx)};
 
 /* ===== Sinkron meja antar perangkat ===== */
@@ -1040,7 +1040,7 @@ function renderHist(){
  ${list.length?list.map(t=>`<div class="card"><button class="bl" data-t="${t.id}"><span><b>${esc(t.no)}</b> <span class="muted">${t.jam}</span> ${t.status==='BATAL'?'<span class="tag void">Batal</span>':''}${isBkTx(t)?' <span class="tag bkt">Bungkus</span>':hasBk(t)?' <span class="tag bkt">+ bungkus</span>':''}<br><span class="muted">${t.label?esc(t.label)+' · ':''}${t.metode}${set.url&&!t.synced?' · belum terkirim':''}</span></span><span class="r"><b>Rp ${fmt(t.total)}</b></span></button></div>`).join(''):(day.length?'<div class="empty">Tidak ada nota '+(histF==='bk'?'bungkus':'makan di sini')+' di tanggal ini.</div>':'<div class="empty">Belum ada transaksi di tanggal ini.</div>')}`;
  $('#histpg').insertAdjacentHTML('beforeend',tx.some(t=>!t.hidden)?`<button class="btn red" id="hall" style="width:100%;margin-top:22px">Hapus semua riwayat</button><p class="muted" style="text-align:center">Untuk membersihkan data tes. Nomor nota mulai lagi dari 001.</p>`:'');
 }
-$('#histpg').onchange=e=>{if(e.target.id==='hd'){histDate=e.target.value||today();renderHist()}};
+$('#histpg').onchange=e=>{if(e.target.id==='hd'){histDate=e.target.value||today();try{sessionStorage.kn_hd=histDate}catch(_){}renderHist()}};
 function reopenTx(T){
  let label=T.label||'';
  if(label&&bills.some(b=>b.items.length&&b.label===label))label=label+' (edit '+T.no+')';
@@ -1307,8 +1307,8 @@ async function sync(manual){
 let ptBusy=false;
 async function pullTx(){
  if(ptBusy||!set.url||!navigator.onLine||bsState==='old')return;ptBusy=true;
- try{const st=load('kn_txsync',{ts:0}),r=await post({action:'txGet',since:st.ts});
-  if(!r||!r.ok||r.same||!Array.isArray(r.tx)){if(r&&r.ok)save('kn_txsync',{ts:r.ts||st.ts});return}
+ try{const st=load('kn_txsync2',{ts:0}),r=await post({action:'txGet',since:st.ts});
+  if(!r||!r.ok||r.same||!Array.isArray(r.tx)){if(r&&r.ok)save('kn_txsync2',{ts:r.ts||st.ts});return}
   let ch=false;const sq=load('kn_seq',{d:'',n:0});
   r.tx.forEach(d=>{const i=tx.findIndex(t=>t.id===d.id),l=tx[i];
    if(d.hidden){if(l&&l.synced){tx.splice(i,1);ch=true}return}
@@ -1318,7 +1318,7 @@ async function pullTx(){
   });
   save('kn_seq',sq);
   if(ch){tx.sort((a,b)=>(a.tgl+a.jam).localeCompare(b.tgl+b.jam));sv.tx();if(view==='hist')renderHist()}
-  save('kn_txsync',{ts:r.ts||st.ts});
+  save('kn_txsync2',{ts:r.ts||st.ts});
  }catch(e){}finally{ptBusy=false}
 }
 setInterval(()=>{if(!document.hidden)pullTx()},20000);
