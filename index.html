@@ -310,7 +310,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.20.0';
+const APP_V='4.21.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -1295,7 +1295,27 @@ async function sync(manual){
   conn=!!j.ok;if(j.ok){const ids=new Set(j.ids);tx.forEach(t=>{if(ids.has(t.id))t.synced=true});tx=tx.filter(t=>!(t.hidden&&t.synced));sv.tx();if(manual)toast(ids.size+' nota terkirim')}}
  catch(e){if(manual)toast('Gagal kirim, dicoba lagi nanti')}
  syncing=false;renderSync();renderStat();if(view==='hist')renderHist();
+ pullTx();
 }
+let ptBusy=false;
+async function pullTx(){
+ if(ptBusy||!set.url||!navigator.onLine||bsState==='old')return;ptBusy=true;
+ try{const st=load('kn_txsync',{ts:0}),r=await post({action:'txGet',since:st.ts});
+  if(!r||!r.ok||r.same||!Array.isArray(r.tx)){if(r&&r.ok)save('kn_txsync',{ts:r.ts||st.ts});return}
+  let ch=false;const sq=load('kn_seq',{d:'',n:0});
+  r.tx.forEach(d=>{const i=tx.findIndex(t=>t.id===d.id),l=tx[i];
+   if(d.hidden){if(l&&l.synced){tx.splice(i,1);ch=true}return}
+   if(l){if(l.synced&&(l.status!==d.status)){l.status=d.status;ch=true}return}
+   tx.push({...d,synced:true});ch=true;
+   if(d.tgl===today()&&sq.d===today()&&+d.no>sq.n)sq.n=+d.no;else if(d.tgl===today()&&sq.d!==today()){sq.d=today();sq.n=+d.no||0}
+  });
+  save('kn_seq',sq);
+  if(ch){tx.sort((a,b)=>(a.tgl+a.jam).localeCompare(b.tgl+b.jam));sv.tx();if(view==='hist')renderHist()}
+  save('kn_txsync',{ts:r.ts||st.ts});
+ }catch(e){}finally{ptBusy=false}
+}
+setInterval(()=>{if(!document.hidden)pullTx()},20000);
+setTimeout(pullTx,2500);
 function renderSync(){
  const pend=tx.filter(t=>!t.synced).length,on=navigator.onLine;
  $('#dot').className='dot'+(on?(pend&&set.url?' wait':' on'):'');
@@ -1330,7 +1350,7 @@ function go(v){
  view=v;sh();const sec=v==='menu'?'set':v,tab=v==='kasir'?'bon':v;
  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('act',s.id==='v-'+sec));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
  document.body.classList.toggle('inkasir',v==='kasir');
- if(v==='bon')renderBon();if(v==='hist')renderHist();if(v==='set'){setSub='';renderSet()}if(v==='menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0}}
+ if(v==='bon')renderBon();if(v==='hist'){renderHist();pullTx()}if(v==='set'){setSub='';renderSet()}if(v==='menu'){setSub='menu';renderSet();$('#v-set').scrollTop=0}}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)};
 function renderAll(){renderHbTag();renderCats();renderGrid();renderCart();renderSync();if(view==='bon')renderBon()}
 renderAll();sync();
