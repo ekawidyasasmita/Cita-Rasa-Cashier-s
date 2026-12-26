@@ -310,7 +310,7 @@ label.f span{display:block;font-size:14px;font-weight:650;margin-bottom:4px}
 
 <script>
 {
-const APP_V='4.19.0';
+const APP_V='4.20.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const p2=n=>String(n).padStart(2,'0');
@@ -396,8 +396,53 @@ let bills=load('kn_bills',[]);
 let curId=load('kn_cur',null);
 let tx=load('kn_tx',[]);
 let cat='Semua',q='',view='bon',syncing=false,histDate=today();
-const sv={menu:()=>{save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);clearTimeout(menuT);menuT=setTimeout(syncMenu,1500)},set:()=>save('kn_set',set),bills:()=>{save('kn_bills',bills);save('kn_cur',curId)},tx:()=>save('kn_tx',tx)};
+const sv={menu:()=>{save('kn_menu',menu);save('kn_menuts',Date.now());save('kn_menudirty',true);clearTimeout(menuT);menuT=setTimeout(syncMenu,1500)},set:()=>save('kn_set',set),bills:()=>{markBills();save('kn_bills',bills);save('kn_cur',curId);clearTimeout(bsT);bsT=setTimeout(syncBills,1200)},tx:()=>save('kn_tx',tx)};
 
+/* ===== Sinkron meja antar perangkat ===== */
+let bsT=null,bsBusy=false,bsState=null;/* bsState: null=belum dicek, 'ok', 'old' (Code.gs lama), 'off' */
+let bst=load('kn_bsync',{ts:0,known:{},tomb:{}});bst.known=bst.known||{};bst.tomb=bst.tomb||{};
+const bJ=b=>JSON.stringify({l:b.label,i:b.items,r:b.reNo||null,d:b.disk||0,p:b.diskP||0});
+let bSnap={};bills.forEach(b=>{if(b.items.length)bSnap[b.id]=bJ(b)});
+function markBills(){
+ const now=Date.now(),seen={};
+ bills.forEach(b=>{if(!b.items.length)return;seen[b.id]=1;const j=bJ(b);if(bSnap[b.id]!==j){bSnap[b.id]=j;b.u=now;delete bst.tomb[b.id]}else if(!b.u)b.u=b.t||now});
+ Object.keys(bSnap).forEach(id=>{if(!seen[id]){delete bSnap[id];bst.tomb[id]=now}});
+ save('kn_bsync',bst);
+}
+async function syncBills(){
+ if(bsBusy||!set.url||!navigator.onLine||bsState==='old')return;bsBusy=true;
+ try{
+  markBills();
+  const push=bills.filter(b=>b.items.length&&(bst.known[b.id]||0)<b.u).map(b=>({...b}));
+  Object.entries(bst.tomb).forEach(([id,u])=>{if((bst.known[id]||0)<u)push.push({id,del:true,u})});
+  const r=await post({action:'bills',since:bst.ts,data:push});
+  if(!r)return;
+  if(!r.ok){if(/aksi/i.test(r.error||'')){bsState='old';setTimeout(()=>{bsState=null},300000)}renderStat();return}
+  bsState='ok';
+  push.forEach(b=>{bst.known[b.id]=Math.max(bst.known[b.id]||0,b.u)});
+  let ch=false;
+  if(!r.same&&Array.isArray(r.bills)){
+   const onS={};
+   r.bills.forEach(sb=>{onS[sb.id]=1;bst.known[sb.id]=Math.max(bst.known[sb.id]||0,sb.u);
+    const i=bills.findIndex(b=>b.id===sb.id),lb=bills[i];
+    if(sb.del){if((bst.tomb[sb.id]||0)<=sb.u)delete bst.tomb[sb.id];if(lb&&(lb.u||0)<=sb.u&&lb.items.length){bills.splice(i,1);delete bSnap[sb.id];ch=true}return}
+    if(bst.tomb[sb.id]&&bst.tomb[sb.id]>=sb.u)return;
+    if(!lb){const nb={...sb};bills.push(nb);bSnap[nb.id]=bJ(nb);ch=true;return}
+    if((lb.u||0)<sb.u){Object.keys(lb).forEach(k=>{if(k!=='id')delete lb[k]});Object.assign(lb,sb);bSnap[lb.id]=bJ(lb);ch=true}
+   });
+   bills.forEach(b=>{if(b.items.length&&!onS[b.id])delete bst.known[b.id]});
+  }
+  bst.ts=r.ts||bst.ts;save('kn_bsync',bst);
+  if(ch){save('kn_bills',bills);
+   if(!bills.some(b=>b.id===curId)){curId=null;save('kn_cur',curId);if(view==='kasir'){go('bon');toast('Meja ini sudah dibayar/dihapus di perangkat lain')}}
+   if(view==='bon')renderBon();if(view==='kasir')renderCart();renderNbon()}
+  renderStat();
+ }catch(e){}finally{bsBusy=false}
+}
+setInterval(()=>{if(!document.hidden)syncBills()},12000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncBills()});
+addEventListener('online',()=>syncBills());
+setTimeout(syncBills,1500);
 const cur=()=>{let b=bills.find(b=>b.id===curId);if(!b){b={id:uid(),label:'',items:[],t:Date.now()};bills.push(b);curId=b.id;sv.bills()}return b};
 const roundTo=(v,r)=>r?Math.round(v/r)*r:Math.round(v);
 const lineTot=l=>l.tot?l.tot:l.sat==='kg'?roundTo(l.harga*l.q,+set.bulat):Math.round(l.harga*l.q);
@@ -1233,7 +1278,7 @@ function statHTML(){
  if(!set.url)return '<span class="muted">Belum disambungkan. Tempel link Apps Script di atas.</span>';
  const pend=tx.filter(t=>!t.synced).length;
  const c=!navigator.onLine?'<b style="color:#b3261e">Offline</b> · data dikirim begitu ada internet':conn===null?'Mengecek koneksi…':conn?'<b style="color:var(--ok)">Terhubung ✓</b>':keyBad?'<b style="color:#b3261e">Kode rahasia salah atau belum diisi</b>':'<b style="color:#b3261e">Belum terhubung</b> · cek internet';
- return c+'<br><span class="muted">'+(pend?pend+' nota menunggu dikirim':'Semua nota sudah terkirim')+' · menu '+(load('kn_menudirty',false)?'menunggu dikirim':'tersinkron otomatis')+'</span>';
+ return c+'<br><span class="muted">'+(pend?pend+' nota menunggu dikirim':'Semua nota sudah terkirim')+' · menu '+(load('kn_menudirty',false)?'menunggu dikirim':'tersinkron otomatis')+'<br>Meja antar perangkat: '+(bsState==='ok'?'<b style="color:var(--ok)">tersinkron ✓</b>':bsState==='old'?'<b style="color:#b3261e">belum aktif, perbarui Code.gs</b>':'mengecek…')+'</span>';
 }
 function renderStat(){const e=$('#s-stat');if(e)e.innerHTML=statHTML()}
 async function api(body){
